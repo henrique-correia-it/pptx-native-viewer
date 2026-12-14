@@ -41,6 +41,9 @@ Navegue pela barra de miniaturas, leia as notas do orador num painel lateral e i
 **🔒 Privado por natureza**
 Os ficheiros nunca saem do seu computador e o leitor funciona totalmente offline.
 
+**🌍 Fala a sua língua**
+A interface segue o idioma do VS Code e recorre ao inglês quando não é suportado. Está disponível em English, Português, Español, Français, Deutsch, Italiano, 中文, 日本語, 한국어 e Русский, e pode mudar a qualquer momento no seletor de idioma da barra de ferramentas.
+
 ## O que mostra com fidelidade
 
 - Temas, slide masters, layouts e placeholders
@@ -70,6 +73,7 @@ O botão **Abrir no PowerPoint** (também na barra do editor e no menu de contex
 | Definição | Predefinição | O que faz |
 | --- | --- | --- |
 | `pptxNativeViewer.autoReload` | `true` | Atualiza os slides automaticamente quando o ficheiro muda no disco. |
+| `pptxNativeViewer.language` | `auto` | Idioma da interface. `auto` segue o idioma do VS Code (inglês se não for suportado). Também pode ser alterado no seletor de idioma da barra de ferramentas. |
 | `pptxNativeViewer.followEditedSlide` | `true` | Quando outro slide é editado, salta automaticamente para ele. |
 
 ## Começar

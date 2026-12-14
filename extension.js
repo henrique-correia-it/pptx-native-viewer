@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { getLocalFonts, cssString } = require('./lib/fonts');
+const I18n = require('./media/i18n');
 
 function getNonce() {
   return crypto.randomBytes(16).toString('hex');
@@ -82,7 +83,7 @@ class RenderPool {
         }
         this.pending.clear();
       };
-      w.on('error', (err) => failAll(`Falha no processo de renderização: ${err && err.message ? err.message : err}`));
+      w.on('error', (err) => failAll(I18n.t(currentLang(), 'renderFailed', { message: err && err.message ? err.message : String(err) })));
       w.on('exit', (code) => failAll(`Processo de renderização terminou (código ${code}).`));
       // Must come after the listeners (adding a 'message' listener re-refs the port): never keep the host alive
       w.unref();
@@ -286,7 +287,7 @@ class PptxNativeViewerProvider {
         const msg = err && err.message ? err.message : String(err);
         const transient =
           (err && (TRANSIENT_CODES.has(err.code) || err.code === 'EWORKER')) ||
-          /EOCD|truncada|invalid zip|Unexpected end|unexpected end of file|incorrect header|invalid (block|distance|stored)/i.test(msg);
+          /EOCD|truncated|truncada|invalid zip|Unexpected end|unexpected end of file|incorrect header|invalid (block|distance|stored)/i.test(msg);
         if (err && err.code === 'EWORKER') needsReset = true;
 
         if (transient && attempt < RETRY_DELAYS_MS.length) {
@@ -355,6 +356,15 @@ class PptxNativeViewerProvider {
           needsReset = true;
           request({ force: true, isLiveUpdate: false });
         }
+      } else if (msg.type === 'setLanguage' && typeof msg.language === 'string') {
+        const allowed = ['auto', ...I18n.LANGUAGES.map((l) => l.code)];
+        if (allowed.includes(msg.language)) {
+          try {
+            await config().update('language', msg.language, vscode.ConfigurationTarget.Global);
+          } catch {
+            // settings not writable: the webview already switched for this session
+          }
+        }
       } else if (msg.type === 'reload') {
         needsReset = true;
         request({ force: true, isLiveUpdate: false });
@@ -371,6 +381,10 @@ class PptxNativeViewerProvider {
     });
     const configSub = vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('pptxNativeViewer')) updatePolling();
+      if (e.affectsConfiguration('pptxNativeViewer.language')) {
+        const setting = getLanguageSetting();
+        post({ type: 'language', setting, lang: I18n.resolve(setting, vscode.env.language) });
+      }
     });
     updatePolling();
     request({ force: true, isLiveUpdate: false });
@@ -429,6 +443,10 @@ class PptxNativeViewerProvider {
     const nonce = getNonce();
     const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'viewer.css'));
     const jsUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'viewer.js'));
+    const i18nUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'i18n.js'));
+    const langSetting = getLanguageSetting();
+    const lang = I18n.resolve(langSetting, vscode.env.language);
+    const vscodeLang = I18n.fromLocale(vscode.env.language);
     const csp = [
       `default-src 'none'`,
       `img-src ${webview.cspSource} data: blob:`,
@@ -446,7 +464,7 @@ class PptxNativeViewerProvider {
     }[c]));
 
     return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="${lang}" data-lang="${lang}" data-lang-setting="${langSetting}" data-vscode-lang="${vscodeLang}">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -458,18 +476,19 @@ class PptxNativeViewerProvider {
 <body>
   <header class="toolbar">
     <div class="group group-left">
-      <button id="btnSidebar" class="icon-btn ghost-btn" title="Mostrar/ocultar miniaturas (B)" aria-label="Miniaturas">
+      <button id="btnSidebar" class="icon-btn ghost-btn" data-i18n-title="sidebarTip" data-i18n-aria="sidebarAria">
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg>
       </button>
       <div class="nav-pill">
-        <button id="btnPrev" class="icon-btn ghost-btn" title="Slide anterior (←)" aria-label="Slide anterior">
+        <button id="btnPrev" class="icon-btn ghost-btn" data-i18n-title="prevTip" data-i18n-aria="prevAria">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 3.5 5 8 9.5 12.5"/></svg>
         </button>
-        <div class="slide-counter">
-          <input id="slideInput" type="number" min="1" value="1" aria-label="Número do slide" />
-          <span id="slideTotal">/ 0</span>
-        </div>
-        <button id="btnNext" class="icon-btn ghost-btn" title="Próximo slide (→)" aria-label="Próximo slide">
+        <label class="slide-counter" for="slideInput">
+          <input id="slideInput" type="number" min="1" value="1" inputmode="numeric" data-i18n-aria="slideNumberAria" />
+          <span class="counter-sep" aria-hidden="true"></span>
+          <span id="slideTotal" class="counter-total">0</span>
+        </label>
+        <button id="btnNext" class="icon-btn ghost-btn" data-i18n-title="nextTip" data-i18n-aria="nextAria">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 3.5 11 8 6.5 12.5"/></svg>
         </button>
       </div>
@@ -477,11 +496,11 @@ class PptxNativeViewerProvider {
 
     <div class="group group-center">
       <div class="zoom-control">
-        <button id="btnZoomOut" class="icon-btn ghost-btn" title="Reduzir zoom (− / Ctrl+roda)" aria-label="Reduzir zoom">
+        <button id="btnZoomOut" class="icon-btn ghost-btn" data-i18n-title="zoomOutTip" data-i18n-aria="zoomOutAria">
           <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/></svg>
         </button>
         <div class="zoom-menu-wrap">
-          <button id="btnZoomMenu" class="ghost-btn zoom-trigger" title="Escolher nível de zoom">
+          <button id="btnZoomMenu" class="ghost-btn zoom-trigger" data-i18n-title="zoomMenuTip">
             <span id="zoomValue">100%</span>
             <svg class="chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>
           </button>
@@ -495,18 +514,26 @@ class PptxNativeViewerProvider {
             <button data-zoom="3"><span>300%</span></button>
           </div>
         </div>
-        <button id="btnZoomIn" class="icon-btn ghost-btn" title="Aumentar zoom (+ / Ctrl+roda)" aria-label="Aumentar zoom">
+        <button id="btnZoomIn" class="icon-btn ghost-btn" data-i18n-title="zoomInTip" data-i18n-aria="zoomInAria">
           <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/><line x1="8" y1="3.5" x2="8" y2="12.5"/></svg>
         </button>
       </div>
     </div>
 
     <div class="group group-right">
-      <button id="btnNotes" class="ghost-btn" title="Notas do orador (N)">
+      <div class="lang-wrap">
+        <button id="btnLang" class="ghost-btn lang-trigger" data-i18n-title="language" aria-haspopup="listbox" aria-expanded="false">
+          <svg class="globe" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><ellipse cx="8" cy="8" rx="2.6" ry="6"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+          <span id="langCurrent" class="lang-current">EN</span>
+          <svg class="chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>
+        </button>
+        <div id="langMenu" class="lang-menu hidden" role="listbox"></div>
+      </div>
+      <button id="btnNotes" class="ghost-btn" data-i18n-title="notesButtonTip">
         <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="8.7" x2="11" y2="8.7"/><line x1="5" y1="11.3" x2="8.5" y2="11.3"/></svg>
-        <span>Notas</span>
+        <span data-i18n="notesButton"></span>
       </button>
-      <button id="btnOpenPpt" class="ghost-btn accent-link" title="Abrir ficheiro no Microsoft PowerPoint">
+      <button id="btnOpenPpt" class="ghost-btn accent-link" data-i18n-title="openPptTip">
         <span>PowerPoint</span>
         <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="11.5" x2="11.5" y2="4.5"/><polyline points="6 4.5 11.5 4.5 11.5 10"/></svg>
       </button>
@@ -520,20 +547,21 @@ class PptxNativeViewerProvider {
         <div id="stage" class="stage"></div>
         <div id="overlay" class="overlay">
           <div class="spinner"></div>
-          <div id="overlayText" class="overlay-text">A renderizar apresentação...</div>
-          <button id="btnRetry" class="retry-btn hidden">Tentar novamente</button>
+          <div id="overlayText" class="overlay-text" data-i18n="loadingDeck"></div>
+          <button id="btnRetry" class="retry-btn hidden" data-i18n="retry"></button>
         </div>
       </main>
-      <section id="notesDrawer" class="notes-drawer collapsed" aria-label="Notas do orador">
+      <section id="notesDrawer" class="notes-drawer collapsed" data-i18n-aria="notesAria">
         <div class="notes-header">
-          <span>Notas do orador — Slide <strong id="notesSlideNum">1</strong></span>
-          <button id="btnCloseNotes" class="icon-btn" title="Fechar notas (N)" aria-label="Fechar notas">✕</button>
+          <span id="notesTitle"></span>
+          <button id="btnCloseNotes" class="icon-btn" data-i18n-title="closeNotesTip" data-i18n-aria="closeNotesAria">✕</button>
         </div>
         <div id="notesBody" class="notes-body"></div>
       </section>
     </div>
   </div>
 
+  <script nonce="${nonce}" src="${i18nUri}"></script>
   <script nonce="${nonce}" src="${jsUri}"></script>
 </body>
 </html>`;
@@ -559,10 +587,19 @@ function activate(context) {
       if (target) {
         await vscode.env.openExternal(target);
       } else {
-        vscode.window.showInformationMessage('Abra ou selecione uma apresentação .pptx primeiro.');
+        vscode.window.showInformationMessage(I18n.t(currentLang(), 'openFirst'));
       }
     })
   );
+}
+
+function getLanguageSetting() {
+  return vscode.workspace.getConfiguration('pptxNativeViewer').get('language', 'auto');
+}
+
+/** UI language currently in effect: the user's setting, else the VS Code display language, else English. */
+function currentLang() {
+  return I18n.resolve(getLanguageSetting(), vscode.env.language);
 }
 
 /** URI of the presentation in the active tab (custom editors are not text editors). */

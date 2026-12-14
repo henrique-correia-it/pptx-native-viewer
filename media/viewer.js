@@ -24,10 +24,95 @@
   const zoomMenu = document.getElementById('zoomMenu');
   const btnNotes = document.getElementById('btnNotes');
   const notesDrawer = document.getElementById('notesDrawer');
-  const notesSlideNum = document.getElementById('notesSlideNum');
   const notesBody = document.getElementById('notesBody');
   const btnCloseNotes = document.getElementById('btnCloseNotes');
   const btnOpenPpt = document.getElementById('btnOpenPpt');
+  const notesTitle = document.getElementById('notesTitle');
+  const btnLang = document.getElementById('btnLang');
+  const langMenu = document.getElementById('langMenu');
+  const langCurrent = document.getElementById('langCurrent');
+
+  // ---------- i18n ----------
+  const I18N = window.PptxI18n;
+  const root = document.documentElement;
+  const i18n = {
+    lang: root.dataset.lang || I18N.FALLBACK,
+    setting: root.dataset.langSetting || 'auto',
+    vscodeLang: root.dataset.vscodeLang || I18N.FALLBACK,
+    overlayKey: 'loadingDeck',
+  };
+  const t = (key, vars) => I18N.t(i18n.lang, key, vars);
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function applyI18n() {
+    root.lang = i18n.lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    });
+    document.querySelectorAll('.hidden-tag').forEach((el) => {
+      el.textContent = t('hiddenTag');
+    });
+    document.querySelectorAll('.slide-badge').forEach((el) => {
+      el.textContent = t('hiddenSlide');
+    });
+    if (i18n.overlayKey) elOverlayText.textContent = t(i18n.overlayKey);
+    const meta = I18N.LANGUAGES.find((l) => l.code === i18n.lang);
+    langCurrent.textContent = meta ? meta.short : i18n.lang.toUpperCase();
+    buildLangMenu();
+    updateNotesDrawer();
+  }
+
+  function buildLangMenu() {
+    const auto = i18n.setting === 'auto';
+    const vsMeta = I18N.LANGUAGES.find((l) => l.code === i18n.vscodeLang);
+    const items = [{ value: 'auto', label: t('languageAuto'), hint: vsMeta ? vsMeta.short : '', selected: auto }].concat(
+      I18N.LANGUAGES.map((l) => ({ value: l.code, label: l.name, hint: l.code.toUpperCase(), selected: !auto && i18n.setting === l.code }))
+    );
+    langMenu.innerHTML = items
+      .map(
+        (it) =>
+          `<button role="option" data-lang="${it.value}" aria-selected="${it.selected}" class="${it.selected ? 'selected' : ''}${it.value === 'auto' ? ' auto' : ''}">` +
+          `<span class="lang-check">${it.selected ? '\u2713' : ''}</span><span class="lang-name">${escapeHtml(it.label)}</span><span class="lang-code">${escapeHtml(it.hint)}</span></button>`
+      )
+      .join('');
+  }
+
+  function setLanguage(setting) {
+    i18n.setting = setting;
+    i18n.lang = I18N.resolve(setting, i18n.vscodeLang);
+    applyI18n();
+    vscode.postMessage({ type: 'setLanguage', language: setting });
+  }
+
+  function closeLangMenu() {
+    langMenu.classList.add('hidden');
+    btnLang.classList.remove('open');
+    btnLang.setAttribute('aria-expanded', 'false');
+  }
+
+  btnLang.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeZoomMenu();
+    const isHidden = langMenu.classList.toggle('hidden');
+    btnLang.classList.toggle('open', !isHidden);
+    btnLang.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  langMenu.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lang]');
+    if (!btn) return;
+    e.stopPropagation();
+    closeLangMenu();
+    setLanguage(btn.dataset.lang);
+  });
+
+  document.addEventListener('click', closeLangMenu);
 
   const state = {
     slides: [],
@@ -100,16 +185,23 @@
     }
   }
 
-  function showLoading(msg) {
+  function showLoading(key) {
     elOverlay.classList.remove('hidden', 'error');
-    elOverlayText.textContent = msg || 'A renderizar apresentação...';
+    i18n.overlayKey = key || 'loadingDeck';
+    elOverlayText.textContent = t(i18n.overlayKey);
     btnRetry.classList.add('hidden');
   }
 
   function showError(msg) {
     elOverlay.classList.remove('hidden');
     elOverlay.classList.add('error');
-    elOverlayText.textContent = msg || 'Erro ao abrir apresentação.';
+    if (msg) {
+      i18n.overlayKey = null;
+      elOverlayText.textContent = msg;
+    } else {
+      i18n.overlayKey = 'errorOpen';
+      elOverlayText.textContent = t('errorOpen');
+    }
     btnRetry.classList.remove('hidden');
   }
 
@@ -184,21 +276,23 @@
     const hasNotes = !!(slide && slide.notes && slide.notes.trim().length > 0);
     btnNotes.classList.toggle('active', state.notesOpen);
     notesDrawer.classList.toggle('collapsed', !state.notesOpen);
-    notesSlideNum.textContent = state.slides.length > 0 ? String(state.current + 1) : '0';
+    notesTitle.innerHTML = escapeHtml(t('notesTitle', { n: '\u0001' })).replace('\u0001', `<strong>${state.slides.length > 0 ? state.current + 1 : 0}</strong>`);
     if (hasNotes) {
       notesBody.textContent = slide.notes;
       notesBody.classList.remove('empty');
     } else {
-      notesBody.textContent = 'Sem notas do orador neste slide.';
+      notesBody.textContent = t('noNotes');
       notesBody.classList.add('empty');
     }
   }
 
   function updateControls() {
     const total = state.slides.length;
-    slideTotal.textContent = `/ ${total}`;
+    slideTotal.textContent = String(total);
     slideInput.max = String(Math.max(1, total));
     slideInput.value = total > 0 ? String(state.current + 1) : '0';
+    // The box grows with the page count so "128 | 240" never looks cramped
+    slideInput.style.width = `${Math.max(2, String(total).length) + 1.2}ch`;
     btnPrev.disabled = total === 0 || state.current <= 0;
     btnNext.disabled = total === 0 || state.current >= total - 1;
 
@@ -237,7 +331,7 @@
     if (slide.hidden) {
       const tag = document.createElement('span');
       tag.className = 'hidden-tag';
-      tag.textContent = 'Oculto';
+      tag.textContent = t('hiddenTag');
       footer.appendChild(tag);
     }
 
@@ -301,7 +395,7 @@
         if (slide.hidden && !footerHidden) {
           const tag = document.createElement('span');
           tag.className = 'hidden-tag';
-          tag.textContent = 'Oculto';
+          tag.textContent = t('hiddenTag');
           item.querySelector('.thumb-footer')?.appendChild(tag);
         } else if (!slide.hidden && footerHidden) {
           footerHidden.remove();
@@ -345,7 +439,7 @@
             badge.className = 'slide-badge';
             existingCard.parentElement.appendChild(badge);
           }
-          badge.textContent = 'Slide oculto';
+          badge.textContent = t('hiddenSlide');
         } else if (badge) {
           badge.remove();
         }
@@ -369,7 +463,7 @@
     if (curSlide.hidden) {
       const badge = document.createElement('div');
       badge.className = 'slide-badge';
-      badge.textContent = 'Slide oculto';
+      badge.textContent = t('hiddenSlide');
       wrap.appendChild(badge);
     }
     elStage.appendChild(wrap);
@@ -397,7 +491,7 @@
           badge.className = 'slide-badge';
           card.parentElement.appendChild(badge);
         }
-        badge.textContent = 'Slide oculto';
+        badge.textContent = t('hiddenSlide');
       } else if (badge) {
         badge.remove();
       }
@@ -426,6 +520,7 @@
 
   btnZoomMenu.addEventListener('click', (e) => {
     e.stopPropagation();
+    closeLangMenu();
     const isHidden = zoomMenu.classList.toggle('hidden');
     btnZoomMenu.classList.toggle('open', !isHidden);
   });
@@ -461,6 +556,14 @@
   btnPrev.addEventListener('click', () => goToSlide(state.current - 1));
   btnNext.addEventListener('click', () => goToSlide(state.current + 1));
 
+  slideInput.addEventListener('focus', () => slideInput.select());
+  slideInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') slideInput.blur();
+    else if (e.key === 'Escape') {
+      updateControls();
+      slideInput.blur();
+    }
+  });
   slideInput.addEventListener('change', () => {
     const val = parseInt(slideInput.value, 10);
     if (!Number.isNaN(val)) goToSlide(val - 1);
@@ -471,7 +574,7 @@
   btnZoomIn.addEventListener('click', () => adjustZoom(0.15));
 
   btnRetry.addEventListener('click', () => {
-    showLoading('A renderizar slides...');
+    showLoading('loadingSlides');
     vscode.postMessage({ type: 'reload' });
   });
 
@@ -599,6 +702,7 @@
       applyZoomToCards();
     } else if (e.key === 'Escape') {
       closeZoomMenu();
+      closeLangMenu();
     }
   });
 
@@ -620,7 +724,11 @@
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'loading') {
-      showLoading(msg.message);
+      showLoading();
+    } else if (msg.type === 'language') {
+      i18n.setting = msg.setting || 'auto';
+      i18n.lang = msg.lang || I18N.resolve(i18n.setting, i18n.vscodeLang);
+      applyI18n();
     } else if (msg.type === 'error') {
       showError(msg.message);
     } else if (msg.type === 'slides') {
@@ -682,5 +790,6 @@
     releaseUnusedMedia(msg.mediaInUse);
   }
 
+  applyI18n();
   vscode.postMessage({ type: 'ready' });
 })();

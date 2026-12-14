@@ -159,32 +159,59 @@ button:disabled {
 .slide-counter {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 0 4px;
-  font-size: 12px;
+  gap: 6px;
+  height: 24px;
+  margin: 0 2px;
+  padding: 0 10px 0 4px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  cursor: text;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.slide-counter:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.slide-counter:focus-within {
+  background: var(--vscode-input-background, rgba(128, 128, 128, 0.16));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.counter-sep {
+  width: 1px;
+  height: 12px;
+  background: currentColor;
+  opacity: 0.35;
+  transform: rotate(18deg);
+}
+
+.counter-total {
+  min-width: 1ch;
+  font-weight: 500;
 }
 
 #slideInput {
-  width: 34px;
-  height: 22px;
-  text-align: center;
-  padding: 0 2px;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  width: 3.2ch;
+  height: 20px;
+  text-align: right;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--fg);
-  font-size: 12px;
-  font-weight: 500;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-#slideInput:hover,
-#slideInput:focus {
   outline: none;
-  background: var(--vscode-input-background, rgba(128, 128, 128, 0.16));
-  border-color: var(--accent);
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 #slideInput::-webkit-inner-spin-button,
@@ -553,4 +580,135 @@ button:disabled {
 
 .retry-btn.hidden {
   display: none;
+}
+
+/* ---------- Language picker ---------- */
+.lang-wrap {
+  position: relative;
+}
+
+.lang-trigger {
+  gap: 6px;
+  padding: 0 8px 0 9px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  font-variant-numeric: tabular-nums;
+}
+
+.lang-trigger:hover:not(:disabled),
+.lang-trigger.open {
+  border-color: rgba(128, 128, 128, 0.42);
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.lang-trigger .globe {
+  opacity: 0.85;
+}
+
+.lang-trigger .chev {
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+
+.lang-trigger.open .chev {
+  transform: rotate(180deg);
+}
+
+.lang-current {
+  min-width: 18px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  max-height: min(70vh, 440px);
+  overflow-y: auto;
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top right;
+  animation: menu-pop 0.12s ease-out;
+}
+
+.lang-menu.hidden {
+  display: none;
+}
+
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lang-menu button {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 7px 10px 7px 6px;
+  background: transparent;
+  color: var(--menu-fg);
+  border-radius: 6px;
+  font-weight: 400;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.lang-menu button.auto {
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  padding-bottom: 9px;
+}
+
+.lang-check {
+  flex: 0 0 14px;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.lang-name {
+  flex: 1 1 auto;
+}
+
+.lang-code {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.lang-menu button.selected {
+  background: rgba(128, 128, 128, 0.18);
+  font-weight: 600;
+}
+
+.lang-menu button:hover {
+  background: var(--menu-sel);
+  color: #ffffff;
+}
+
+.lang-menu button:hover .lang-code,
+.lang-menu button:hover .lang-check {
+  color: rgba(255, 255, 255, 0.9);
+  background: transparent;
 }

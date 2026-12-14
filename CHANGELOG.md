@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.1.0
+
+### Speaks your language
+- **The interface is no longer hard-coded in Portuguese.** It now follows the VS Code display language and falls back to English.
+- **10 languages**: English, 中文, Español, Português, Français, Deutsch, 日本語, 한국어, Русский and Italiano.
+- **Language picker in the toolbar**: switch instantly, or choose *Automatic* to follow VS Code. Also available as the `pptxNativeViewer.language` setting.
+- The command, the editor name and the settings descriptions are translated too.
+
+### Nicer to use
+- **A cleaner page selector**: the current-page box now grows with the page count, highlights the whole control on focus, selects its content when clicked and no longer looks cramped on long decks.
+
+### Under the hood
+- Error messages from the renderer are now in English.
+
 ## 3.0.0
 
 The biggest update yet: faster, smarter and far more faithful to PowerPoint.

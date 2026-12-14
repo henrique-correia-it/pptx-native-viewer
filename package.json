@@ -2,7 +2,7 @@
   "name": "pptx-native-viewer",
   "displayName": "PowerPoint Native Viewer",
   "description": "Open PowerPoint (.pptx) files right inside VS Code: sharp vector slides, live updates as you edit, native charts, speaker notes and thumbnails. No Office required.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "publisher": "henrique-correia-it",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -46,7 +46,7 @@
     "customEditors": [
       {
         "viewType": "pptxNativeViewer.editor",
-        "displayName": "PowerPoint Native Viewer",
+        "displayName": "%customEditor.displayName%",
         "selector": [
           {
             "filenamePattern": "*.pptx"
@@ -58,23 +58,54 @@
     "commands": [
       {
         "command": "pptxNativeViewer.openInPowerPoint",
-        "title": "Open Presentation in PowerPoint",
-        "category": "PowerPoint",
+        "title": "%command.openInPowerPoint.title%",
+        "category": "%command.category%",
         "icon": "$(link-external)"
       }
     ],
     "configuration": {
-      "title": "PowerPoint Native Viewer",
+      "title": "%config.title%",
       "properties": {
         "pptxNativeViewer.autoReload": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically re-render slides in real time when the presentation file changes on disk (only the slides that changed are re-sent)."
+          "description": "%config.autoReload%"
         },
         "pptxNativeViewer.followEditedSlide": {
           "type": "boolean",
           "default": true,
-          "description": "During live reload, jump to the slide that was changed (e.g. by an AI agent or a script) when it is not the slide currently shown."
+          "description": "%config.followEditedSlide%"
+        },
+        "pptxNativeViewer.language": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "en",
+            "zh",
+            "es",
+            "pt",
+            "fr",
+            "de",
+            "ja",
+            "ko",
+            "ru",
+            "it"
+          ],
+          "enumItemLabels": [
+            "Automatic (VS Code)",
+            "English",
+            "中文 (简体)",
+            "Español",
+            "Português",
+            "Français",
+            "Deutsch",
+            "日本語",
+            "한국어",
+            "Русский",
+            "Italiano"
+          ],
+          "description": "%config.language%"
         }
       }
     },

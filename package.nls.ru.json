@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "Открыть презентацию в PowerPoint",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "Перерисовывать слайды в реальном времени при изменении файла презентации на диске (повторно отправляются только изменённые слайды).",
+  "config.followEditedSlide": "При живом обновлении переходить к изменённому слайду (например, ИИ-агентом или скриптом), если он не является текущим.",
+  "config.language": "Язык интерфейса просмотрщика. «auto» следует языку интерфейса VS Code, иначе используется английский."
+}

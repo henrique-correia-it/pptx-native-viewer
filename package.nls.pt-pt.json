@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "Abrir apresentação no PowerPoint",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "Voltar a renderizar os slides em tempo real quando o ficheiro da apresentação muda no disco (só são reenviados os slides alterados).",
+  "config.followEditedSlide": "Durante a atualização em direto, saltar para o slide que foi alterado (por exemplo por um agente de IA ou um script) quando não é o slide atualmente visível.",
+  "config.language": "Idioma da interface do visualizador. \"auto\" segue o idioma do VS Code e recorre ao inglês."
+}

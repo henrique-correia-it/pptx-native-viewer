@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "在 PowerPoint 中打开演示文稿",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "当演示文稿文件在磁盘上发生更改时，实时重新渲染幻灯片（仅重新发送已更改的幻灯片）。",
+  "config.followEditedSlide": "实时重新加载时，如果被修改的幻灯片（例如由 AI 代理或脚本修改）不是当前显示的幻灯片，则跳转到该幻灯片。",
+  "config.language": "查看器界面语言。\"auto\" 跟随 VS Code 显示语言，否则回退到英语。"
+}

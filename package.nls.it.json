@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "Apri presentazione in PowerPoint",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "Rieseguire il rendering delle diapositive in tempo reale quando il file della presentazione cambia su disco (vengono reinviate solo le diapositive modificate).",
+  "config.followEditedSlide": "Durante il ricaricamento live, passare alla diapositiva modificata (ad esempio da un agente IA o da uno script) se non è quella mostrata.",
+  "config.language": "Lingua dell'interfaccia del visualizzatore. \"auto\" segue la lingua di VS Code e ripiega sull'inglese."
+}

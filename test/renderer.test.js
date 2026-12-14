@@ -106,7 +106,7 @@ test('zip bombs are rejected instead of exhausting memory', () => {
 test('truncated files are reported as truncated (treated as transient while saving)', () => {
   const buf = read('shared_media.pptx');
   const cut = Buffer.concat([buf.subarray(0, 2000), buf.subarray(buf.length - 4000)]);
-  assert.throws(() => new PptxRenderSession().render(cut), /truncada|EOCD|não encontrado|invalid|incorrect/i);
+  assert.throws(() => new PptxRenderSession().render(cut), /truncated|truncada|EOCD|not found|invalid|incorrect/i);
 });
 
 test('font names cannot break out of CSS strings', () => {

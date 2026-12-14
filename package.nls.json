@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "Open Presentation in PowerPoint",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "Automatically re-render slides in real time when the presentation file changes on disk (only the slides that changed are re-sent).",
+  "config.followEditedSlide": "During live reload, jump to the slide that was changed (e.g. by an AI agent or a script) when it is not the slide currently shown.",
+  "config.language": "Viewer interface language. \"auto\" follows the VS Code display language and falls back to English."
+}

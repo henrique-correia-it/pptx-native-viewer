@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "Präsentation in PowerPoint öffnen",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "Folien in Echtzeit neu rendern, wenn sich die Präsentationsdatei auf dem Datenträger ändert (nur geänderte Folien werden erneut gesendet).",
+  "config.followEditedSlide": "Beim Live-Neuladen zur geänderten Folie springen (z. B. durch einen KI-Agenten oder ein Skript), wenn sie nicht die aktuell angezeigte ist.",
+  "config.language": "Sprache der Viewer-Oberfläche. „auto“ folgt der VS-Code-Anzeigesprache und fällt auf Englisch zurück."
+}

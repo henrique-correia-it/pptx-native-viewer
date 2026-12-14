@@ -41,6 +41,9 @@ Browse with the thumbnail strip, read the speaker notes in a side drawer and spo
 **🔒 Private by design**
 Your files never leave your machine, and the viewer works fully offline.
 
+**🌍 Speaks your language**
+The interface follows your VS Code display language and falls back to English. It is available in English, Português, Español, Français, Deutsch, Italiano, 中文, 日本語, 한국어 and Русский, and you can switch at any time from the language picker in the toolbar.
+
 ## What it shows faithfully
 
 - Themes, slide masters, layouts and placeholders
@@ -71,6 +74,7 @@ The **Open in PowerPoint** button (also in the editor title bar and in the Explo
 | --- | --- | --- |
 | `pptxNativeViewer.autoReload` | `true` | Refresh the slides automatically when the file changes on disk. |
 | `pptxNativeViewer.followEditedSlide` | `true` | When another slide is edited, jump to it automatically. |
+| `pptxNativeViewer.language` | `auto` | Interface language. `auto` follows the VS Code display language (English if it isn't supported). Also set from the language picker in the viewer's toolbar. |
 
 ## Getting started
 

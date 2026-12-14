@@ -1,0 +1,9 @@
+{
+  "command.openInPowerPoint.title": "PowerPoint でプレゼンテーションを開く",
+  "command.category": "PowerPoint",
+  "customEditor.displayName": "PowerPoint Native Viewer",
+  "config.title": "PowerPoint Native Viewer",
+  "config.autoReload": "ディスク上のプレゼンテーションファイルが変更されたときに、スライドをリアルタイムで再レンダリングします（変更されたスライドのみ再送信されます）。",
+  "config.followEditedSlide": "ライブリロード中、変更されたスライド（AI エージェントやスクリプトによる変更など）が現在表示中のスライドでない場合、そのスライドへ移動します。",
+  "config.language": "ビューアーの UI 言語。\"auto\" は VS Code の表示言語に従い、対応していない場合は英語になります。"
+}
