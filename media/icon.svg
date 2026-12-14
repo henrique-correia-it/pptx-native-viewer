@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#F0653A"/>
+      <stop offset="55%" stop-color="#D74322"/>
+      <stop offset="100%" stop-color="#A82814"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F7FB"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A5F"/>
+      <stop offset="100%" stop-color="#0F2130"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-12%" y="-10%" width="128%" height="132%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#5E1207" flood-opacity="0.34"/>
+    </filter>
+    <filter id="badgeShadow" x="-18%" y="-18%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#08121B" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle background -->
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="228" height="228" rx="52" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2.5"/>
+
+  <!-- Subtle stacked back-slide depth -->
+  <rect x="52" y="54" width="164" height="122" rx="16" fill="#FFFFFF" fill-opacity="0.24"/>
+
+  <!-- Main slide card -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="68" width="168" height="122" rx="16" fill="url(#cardGrad)"/>
+    <!-- Slide top accent strip -->
+    <rect x="56" y="84" width="54" height="9" rx="4.5" fill="#D74322"/>
+    <rect x="56" y="100" width="92" height="6" rx="3" fill="#CBD5E1"/>
+
+    <!-- Text lines on left -->
+    <rect x="56" y="120" width="60" height="7" rx="3.5" fill="#475569"/>
+    <rect x="56" y="135" width="48" height="6" rx="3" fill="#94A3B8"/>
+    <rect x="56" y="148" width="54" height="6" rx="3" fill="#94A3B8"/>
+    <rect x="56" y="161" width="38" height="6" rx="3" fill="#CBD5E1"/>
+
+    <!-- Crisp chart bars on right -->
+    <rect x="130" y="144" width="14" height="26" rx="3.5" fill="#F29B76"/>
+    <rect x="150" y="128" width="14" height="42" rx="3.5" fill="#E35A32"/>
+    <rect x="170" y="114" width="14" height="56" rx="3.5" fill="#1E3A5F"/>
+  </g>
+
+  <!-- Crisp dark slate vector/play badge -->
+  <g filter="url(#badgeShadow)">
+    <rect x="152" y="148" width="64" height="64" rx="18" fill="url(#accentGrad)"/>
+    <rect x="153.5" y="149.5" width="61" height="61" rx="16.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+    <!-- Play / Present triangle -->
+    <path d="M 176 167 L 199 180 L 176 193 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Live green dot -->
+    <circle cx="201" cy="162" r="5" fill="#3FB950"/>
+  </g>
+</svg>

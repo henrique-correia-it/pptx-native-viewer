@@ -1,0 +1,74 @@
+{
+  "name": "pptx-native-viewer",
+  "displayName": "PowerPoint Native Viewer",
+  "description": "Fast, high-fidelity PowerPoint (.pptx) viewer for VS Code with direct vector SVG rendering, real-time live reload, layout-based zoom, speaker notes, and thumbnails.",
+  "version": "2.1.0",
+  "publisher": "local",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/henrique-correia-it/pptx-native-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/henrique-correia-it/pptx-native-viewer/issues"
+  },
+  "homepage": "https://github.com/henrique-correia-it/pptx-native-viewer#readme",
+  "keywords": [
+    "pptx",
+    "powerpoint",
+    "slides",
+    "viewer",
+    "presentation",
+    "svg",
+    "live-reload"
+  ],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onCustomEditor:pptxNativeViewer.editor",
+    "onCommand:pptxNativeViewer.openInPowerPoint"
+  ],
+  "main": "./extension.js",
+  "scripts": {
+    "package": "python scripts/build_vsix.py"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "pptxNativeViewer.editor",
+        "displayName": "PowerPoint Native Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.pptx"
+          },
+          {
+            "filenamePattern": "*.ppt"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pptxNativeViewer.openInPowerPoint",
+        "title": "Open Presentation in PowerPoint"
+      }
+    ],
+    "configuration": {
+      "title": "PowerPoint Native Viewer",
+      "properties": {
+        "pptxNativeViewer.autoReload": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically re-render slides in real time when the presentation file changes on disk."
+        }
+      }
+    }
+  }
+}
