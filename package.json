@@ -1,10 +1,14 @@
 {
   "name": "pptx-native-viewer",
   "displayName": "PowerPoint Native Viewer",
-  "description": "Fast, high-fidelity PowerPoint (.pptx) viewer for VS Code with direct vector SVG rendering, real-time live reload, layout-based zoom, speaker notes, and thumbnails.",
-  "version": "2.1.0",
+  "description": "Open PowerPoint (.pptx) files right inside VS Code: sharp vector slides, live updates as you edit, native charts, speaker notes and thumbnails. No Office required.",
+  "version": "2.2.0",
   "publisher": "local",
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1B1F24",
+    "theme": "dark"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -31,11 +35,11 @@
     "Other"
   ],
   "activationEvents": [
-    "onCustomEditor:pptxNativeViewer.editor",
-    "onCommand:pptxNativeViewer.openInPowerPoint"
+    "onCustomEditor:pptxNativeViewer.editor"
   ],
   "main": "./extension.js",
   "scripts": {
+    "test": "node --test test/*.test.js",
     "package": "python scripts/build_vsix.py"
   },
   "contributes": {
@@ -46,9 +50,6 @@
         "selector": [
           {
             "filenamePattern": "*.pptx"
-          },
-          {
-            "filenamePattern": "*.ppt"
           }
         ],
         "priority": "default"
@@ -57,7 +58,9 @@
     "commands": [
       {
         "command": "pptxNativeViewer.openInPowerPoint",
-        "title": "Open Presentation in PowerPoint"
+        "title": "Open Presentation in PowerPoint",
+        "category": "PowerPoint",
+        "icon": "$(link-external)"
       }
     ],
     "configuration": {
@@ -66,9 +69,36 @@
         "pptxNativeViewer.autoReload": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically re-render slides in real time when the presentation file changes on disk."
+          "description": "Automatically re-render slides in real time when the presentation file changes on disk (only the slides that changed are re-sent)."
+        },
+        "pptxNativeViewer.followEditedSlide": {
+          "type": "boolean",
+          "default": true,
+          "description": "During live reload, jump to the slide that was changed (e.g. by an AI agent or a script) when it is not the slide currently shown."
         }
       }
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "pptxNativeViewer.openInPowerPoint",
+          "when": "resourceExtname == .pptx",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "pptxNativeViewer.openInPowerPoint",
+          "when": "activeCustomEditorId == 'pptxNativeViewer.editor'",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "pptxNativeViewer.openInPowerPoint",
+          "when": "activeCustomEditorId == 'pptxNativeViewer.editor' || resourceExtname == .pptx"
+        }
+      ]
     }
   }
 }

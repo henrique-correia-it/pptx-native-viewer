@@ -23,7 +23,6 @@
   const zoomValue = document.getElementById('zoomValue');
   const zoomMenu = document.getElementById('zoomMenu');
   const btnNotes = document.getElementById('btnNotes');
-  const notesDot = document.getElementById('notesDot');
   const notesDrawer = document.getElementById('notesDrawer');
   const notesSlideNum = document.getElementById('notesSlideNum');
   const notesBody = document.getElementById('notesBody');
@@ -39,12 +38,67 @@
     aspectRatio: 16 / 9,
     sidebarOpen: true,
     notesOpen: false,
-    lastFontCss: '',
   };
 
   let spaceDown = false;
   let panState = null;
   let wheelLockUntil = 0;
+  let lastWheelAt = 0;
+
+  // ---------- Media (Blob URLs) & fonts ----------
+
+  /** id -> blob: URL. Image bytes arrive once per content hash and are shared by every slide/thumbnail. */
+  const mediaUrls = new Map();
+  /** id -> FontFace for fonts embedded in the presentation */
+  const embeddedFonts = new Map();
+  const MEDIA_TOKEN_RE = /pptx-media:([0-9a-f]+_[0-9]+)/g;
+
+  function registerMedia(list) {
+    for (const m of list || []) {
+      if (!m || mediaUrls.has(m.id) || !m.bytes) continue;
+      mediaUrls.set(m.id, URL.createObjectURL(new Blob([m.bytes], { type: m.mime || 'image/png' })));
+    }
+  }
+
+  function releaseUnusedMedia(inUse) {
+    if (!Array.isArray(inUse)) return;
+    const keep = new Set(inUse);
+    for (const [id, url] of mediaUrls) {
+      if (!keep.has(id)) {
+        URL.revokeObjectURL(url);
+        mediaUrls.delete(id);
+      }
+    }
+  }
+
+  function resolveMedia(svg) {
+    return String(svg || '').replace(MEDIA_TOKEN_RE, (m, id) => mediaUrls.get(id) || m);
+  }
+
+  function syncEmbeddedFonts(fonts, newFonts) {
+    if (!Array.isArray(fonts)) return;
+    const bytesById = new Map((newFonts || []).map((f) => [f.id, f.bytes]));
+    const keep = new Set();
+    for (const f of fonts) {
+      keep.add(f.id);
+      if (embeddedFonts.has(f.id)) continue;
+      const bytes = bytesById.get(f.id);
+      if (!bytes) continue;
+      try {
+        const face = new FontFace(f.family, bytes, { weight: String(f.weight), style: f.style });
+        embeddedFonts.set(f.id, face);
+        face.load().then(() => document.fonts.add(face)).catch(() => {});
+      } catch {
+        // invalid font data: browser falls back to local fonts
+      }
+    }
+    for (const [id, face] of embeddedFonts) {
+      if (!keep.has(id)) {
+        document.fonts.delete(face);
+        embeddedFonts.delete(id);
+      }
+    }
+  }
 
   function showLoading(msg) {
     elOverlay.classList.remove('hidden', 'error');
@@ -128,7 +182,6 @@
   function updateNotesDrawer() {
     const slide = state.slides[state.current];
     const hasNotes = !!(slide && slide.notes && slide.notes.trim().length > 0);
-    notesDot.classList.toggle('hidden', !hasNotes);
     btnNotes.classList.toggle('active', state.notesOpen);
     notesDrawer.classList.toggle('collapsed', !state.notesOpen);
     notesSlideNum.textContent = state.slides.length > 0 ? String(state.current + 1) : '0';
@@ -170,7 +223,8 @@
     const preview = document.createElement('div');
     preview.className = 'thumb-preview';
     preview.style.aspectRatio = `${state.widthPt} / ${state.heightPt}`;
-    preview.innerHTML = scopeThumbSvg(slide.svg);
+    preview.dataset.stale = '1';
+    thumbObserver.observe(item);
 
     const footer = document.createElement('div');
     footer.className = 'thumb-footer';
@@ -192,9 +246,36 @@
     return item;
   }
 
+  // Thumbnails are mounted lazily (only near the visible part of the sidebar) so 100+ slide decks stay fluid
+  const visibleThumbs = new Set();
+  const thumbObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const idx = Number(entry.target.dataset.index);
+        if (entry.isIntersecting) {
+          visibleThumbs.add(entry.target);
+          mountThumb(entry.target, idx);
+        } else {
+          visibleThumbs.delete(entry.target);
+        }
+      }
+    },
+    { root: elSidebar, rootMargin: '600px 0px' }
+  );
+
+  function mountThumb(item, idx) {
+    const preview = item.querySelector('.thumb-preview');
+    const slide = state.slides[idx];
+    if (!preview || !slide || preview.dataset.stale !== '1') return;
+    preview.innerHTML = scopeThumbSvg(resolveMedia(slide.svg));
+    preview.dataset.stale = '0';
+  }
+
   function syncSidebar(prevSlides, changedIndices) {
     const existing = elSidebar.querySelectorAll('.thumb');
     if (existing.length !== state.slides.length) {
+      thumbObserver.disconnect();
+      visibleThumbs.clear();
       elSidebar.innerHTML = '';
       state.slides.forEach((slide, idx) => {
         const el = createThumbElement(slide, idx);
@@ -209,13 +290,23 @@
       const prev = prevSlides[idx];
       item.classList.toggle('active', idx === state.current);
       item.classList.toggle('is-hidden', !!slide.hidden);
+      const preview = item.querySelector('.thumb-preview');
+      if (preview) preview.style.aspectRatio = `${state.widthPt} / ${state.heightPt}`;
       if (!prev || prev.svg !== slide.svg || prev.hidden !== slide.hidden) {
-        const preview = item.querySelector('.thumb-preview');
         if (preview) {
-          preview.style.aspectRatio = `${state.widthPt} / ${state.heightPt}`;
-          preview.innerHTML = scopeThumbSvg(slide.svg);
+          preview.dataset.stale = '1';
+          if (visibleThumbs.has(item)) mountThumb(item, idx);
         }
-        flashUpdated(item);
+        const footerHidden = item.querySelector('.hidden-tag');
+        if (slide.hidden && !footerHidden) {
+          const tag = document.createElement('span');
+          tag.className = 'hidden-tag';
+          tag.textContent = 'Oculto';
+          item.querySelector('.thumb-footer')?.appendChild(tag);
+        } else if (!slide.hidden && footerHidden) {
+          footerHidden.remove();
+        }
+        if (changedIndices.has(idx)) flashUpdated(item);
       }
     });
   }
@@ -244,7 +335,7 @@
       const existingCard = elStage.querySelector('.slide-card');
       if (existingCard && curSlide) {
         if (changedIndices.has(state.current) || !prevSlides[state.current] || prevSlides[state.current].svg !== curSlide.svg) {
-          existingCard.innerHTML = curSlide.svg;
+          existingCard.innerHTML = resolveMedia(curSlide.svg);
           flashUpdated(existingCard);
         }
         let badge = elStage.querySelector('.slide-badge');
@@ -272,7 +363,7 @@
 
     const card = document.createElement('div');
     card.className = 'slide-card';
-    card.innerHTML = curSlide.svg;
+    card.innerHTML = resolveMedia(curSlide.svg);
 
     wrap.appendChild(card);
     if (curSlide.hidden) {
@@ -298,7 +389,7 @@
     const curSlide = state.slides[state.current];
     const card = elStage.querySelector('.slide-card');
     if (card) {
-      card.innerHTML = curSlide.svg;
+      card.innerHTML = resolveMedia(curSlide.svg);
       let badge = elStage.querySelector('.slide-badge');
       if (curSlide.hidden) {
         if (!badge) {
@@ -417,9 +508,16 @@
         if (!overflowsY || (goingNext && atBottom) || (!goingNext && atTop)) {
           e.preventDefault();
           const now = Date.now();
-          if (now >= wheelLockUntil) {
-            wheelLockUntil = now + 240;
+          // Mouse wheels send discrete notches; trackpads send long inertial streams of small deltas.
+          // A new slide change needs either the lock to expire (notches) or a pause in the stream (trackpads).
+          const isNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50;
+          const gap = now - lastWheelAt;
+          lastWheelAt = now;
+          if (now >= wheelLockUntil && (isNotch || gap > 120)) {
+            wheelLockUntil = now + (isNotch ? 200 : 450);
             goToSlide(state.current + (goingNext ? 1 : -1));
+          } else if (!isNotch) {
+            wheelLockUntil = Math.max(wheelLockUntil, now + 120);
           }
         }
       }
@@ -456,6 +554,8 @@
 
   window.addEventListener('keydown', (e) => {
     if (document.activeElement === slideInput) return;
+    // Leave Ctrl/Cmd/Alt shortcuts to VS Code (Ctrl+N, Ctrl+B, Ctrl+F, Ctrl+0, ...)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' && !spaceDown && !e.ctrlKey && !e.metaKey) {
       const canScroll =
         elViewport.scrollWidth > elViewport.clientWidth + 4 ||
@@ -524,39 +624,63 @@
     } else if (msg.type === 'error') {
       showError(msg.message);
     } else if (msg.type === 'slides') {
-      if (typeof msg.fontCss === 'string' && msg.fontCss !== state.lastFontCss && elFonts) {
-        elFonts.textContent = msg.fontCss;
-        state.lastFontCss = msg.fontCss;
-      }
-
-      const prevSlides = state.slides;
-      const nextSlides = Array.isArray(msg.slides) ? msg.slides : [];
-      const changedIndices = new Set();
-      nextSlides.forEach((s, idx) => {
-        if (!prevSlides[idx] || prevSlides[idx].svg !== s.svg) {
-          changedIndices.add(idx);
-        }
-      });
-
-      state.slides = nextSlides;
-      if (typeof msg.widthPt === 'number' && typeof msg.heightPt === 'number' && msg.heightPt > 0) {
-        state.widthPt = msg.widthPt;
-        state.heightPt = msg.heightPt;
-        state.aspectRatio = msg.widthPt / msg.heightPt;
-      }
-      if (state.current >= state.slides.length) {
-        state.current = Math.max(0, state.slides.length - 1);
-      }
-
-      hideOverlay();
-      syncSidebar(prevSlides, changedIndices);
-      renderStage({
-        preserveScroll: !!msg.isLiveUpdate && prevSlides.length > 0,
-        prevSlides,
-        changedIndices,
-      });
+      applySlidesMessage(msg);
     }
   });
+
+  function applySlidesMessage(msg) {
+    if (typeof msg.localFontCss === 'string' && elFonts) {
+      elFonts.textContent = msg.localFontCss;
+    }
+    registerMedia(msg.newMedia);
+    syncEmbeddedFonts(msg.fonts, msg.newFonts);
+
+    const prevSlides = state.slides;
+    const incoming = Array.isArray(msg.slides) ? msg.slides : [];
+    // null entries mean "unchanged since the last update": reuse what we already hold
+    const nextSlides = incoming.map((s, idx) => s || prevSlides[idx] || { svg: '', hidden: false, notes: '' });
+    const changedIndices = new Set();
+    nextSlides.forEach((s, idx) => {
+      const p = prevSlides[idx];
+      if (!p || p.svg !== s.svg || p.hidden !== s.hidden) changedIndices.add(idx);
+    });
+
+    state.slides = nextSlides;
+    if (typeof msg.widthPt === 'number' && typeof msg.heightPt === 'number' && msg.heightPt > 0) {
+      state.widthPt = msg.widthPt;
+      state.heightPt = msg.heightPt;
+      state.aspectRatio = msg.widthPt / msg.heightPt;
+    }
+
+    // Follow the edit: when another slide was changed (e.g. by an AI agent or script), jump to it
+    let jumpTo = null;
+    if (msg.isLiveUpdate && msg.followEditedSlide && prevSlides.length > 0 && changedIndices.size > 0) {
+      const firstChanged = Math.min(...changedIndices);
+      if (nextSlides.length > prevSlides.length) {
+        jumpTo = firstChanged; // a slide was inserted
+      } else if (nextSlides.length === prevSlides.length && !changedIndices.has(state.current)) {
+        jumpTo = firstChanged;
+      }
+    }
+
+    if (state.current >= state.slides.length) {
+      state.current = Math.max(0, state.slides.length - 1);
+    }
+
+    hideOverlay();
+    syncSidebar(prevSlides, msg.isLiveUpdate ? changedIndices : new Set());
+    renderStage({
+      preserveScroll: !!msg.isLiveUpdate && prevSlides.length > 0,
+      prevSlides,
+      changedIndices,
+    });
+    if (jumpTo !== null && jumpTo !== state.current) {
+      goToSlide(jumpTo);
+      const card = elStage.querySelector('.slide-card');
+      if (card) flashUpdated(card);
+    }
+    releaseUnusedMedia(msg.mediaInUse);
+  }
 
   vscode.postMessage({ type: 'ready' });
 })();

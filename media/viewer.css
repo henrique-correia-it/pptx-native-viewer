@@ -277,17 +277,6 @@ button:disabled {
   margin: 3px 4px;
 }
 
-.notes-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #3fb950;
-}
-
-.notes-dot.hidden {
-  display: none;
-}
-
 .workspace {
   flex: 1 1 auto;
   min-height: 0;
