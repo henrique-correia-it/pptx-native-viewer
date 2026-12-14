@@ -71,11 +71,13 @@ The **Open in PowerPoint** button (also in the editor title bar and in the Explo
 | --- | --- | --- |
 | `pptxNativeViewer.autoReload` | `true` | Refresh the slides automatically when the file changes on disk. |
 | `pptxNativeViewer.followEditedSlide` | `true` | When another slide is edited, jump to it automatically. |
+| `pptxNativeViewer.autoUpdate` | `true` | Install new versions automatically as soon as they are released. |
 
 ## Getting started
 
-1. Install the extension (**Extensions** view → `···` → **Install from VSIX…**).
-2. Open any `.pptx` file. That's it.
+1. Download the latest `.vsix` from [Releases](https://github.com/henrique-correia-it/pptx-native-viewer/releases/latest).
+2. In VS Code: **Extensions** view → `···` → **Install from VSIX…**
+3. Open any `.pptx` file. That's it — new versions install themselves automatically.
 
 Want it to be the default for presentations? Add this to your `settings.json`:
 

@@ -133,7 +133,11 @@ class RenderPool {
     this.localDocs.delete(docId);
     this.workerDocs.delete(docId);
     if (this.worker) this.worker.postMessage({ op: 'close', docId });
-    // Keep the warm worker around for a while in case another deck is opened soon
+    this.scheduleIdleShutdown();
+  }
+
+  /** Keep the warm worker around for a while in case a deck is opened soon, then free it. */
+  scheduleIdleShutdown() {
     if (!this.openDocs.size && !this.idleTimer) {
       this.idleTimer = setTimeout(() => {
         this.idleTimer = null;
@@ -538,8 +542,11 @@ class PptxNativeViewerProvider {
 
 function activate(context) {
   // Start the render worker immediately so it is warm by the time the first deck is resolved
+  // (if no deck is opened, e.g. activation at startup for the updater, it shuts down after a while)
   renderPool.warm();
+  renderPool.scheduleIdleShutdown();
   context.subscriptions.push({ dispose: () => renderPool.dispose() });
+  require('./lib/updater').setupAutoUpdate(context, vscode);
   const provider = new PptxNativeViewerProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider('pptxNativeViewer.editor', provider, {

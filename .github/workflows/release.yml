@@ -1,0 +1,47 @@
+name: Release
+
+# Every push to main: test, package and publish a GitHub Release with the .vsix.
+# Installed copies of the extension pick it up automatically (lib/updater.js).
+# Version = MAJOR.MINOR from package.json + the workflow run number (2.2.17, 2.2.18, ...).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: npm test
+
+      - name: Set version
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          VERSION="$BASE.${{ github.run_number }}"
+          npm version "$VERSION" --no-git-tag-version
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: npx --yes @vscode/vsce@3 package --no-dependencies -o "pptx-native-viewer-$VERSION.vsix"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --pretty=%B > notes.md
+          gh release create "v$VERSION" "pptx-native-viewer-$VERSION.vsix" \
+            --title "v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest

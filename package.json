@@ -35,7 +35,8 @@
     "Other"
   ],
   "activationEvents": [
-    "onCustomEditor:pptxNativeViewer.editor"
+    "onCustomEditor:pptxNativeViewer.editor",
+    "onStartupFinished"
   ],
   "main": "./extension.js",
   "scripts": {
@@ -61,6 +62,11 @@
         "title": "Open Presentation in PowerPoint",
         "category": "PowerPoint",
         "icon": "$(link-external)"
+      },
+      {
+        "command": "pptxNativeViewer.checkForUpdates",
+        "title": "Check for Updates",
+        "category": "PowerPoint Viewer"
       }
     ],
     "configuration": {
@@ -75,6 +81,11 @@
           "type": "boolean",
           "default": true,
           "description": "During live reload, jump to the slide that was changed (e.g. by an AI agent or a script) when it is not the slide currently shown."
+        },
+        "pptxNativeViewer.autoUpdate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically install new versions published on GitHub Releases (checked at startup and every 30 minutes)."
         }
       }
     },
