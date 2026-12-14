@@ -1,79 +1,83 @@
 <div align="center">
-  <img src="media/icon.png" alt="PowerPoint Native Viewer Icon" width="96" height="96" />
+  <img src="media/icon.png" alt="PowerPoint Native Viewer" width="112" height="112" />
   <h1>PowerPoint Native Viewer</h1>
+  <p><strong>Open <code>.pptx</code> files right inside VS Code: sharp, instant and always up to date.</strong></p>
   <p>
-    <strong>Leitor rápido e direto de ficheiros <code>.pptx</code> para VS Code</strong> — renderização vetorial em SVG puro (sem PowerPoint nem LibreOffice), zoom sem distorções e atualização automática em tempo real.
-  </p>
-  <p>
-    <img src="https://img.shields.io/badge/VS%20Code-%5E1.75.0-007ACC?style=flat-square&logo=visualstudiocode" alt="VS Code ^1.75.0" />
-    <img src="https://img.shields.io/badge/Zero%20Dependencies-Pure%20Node.js%20%2B%20SVG-2EA44F?style=flat-square" alt="Zero Dependencies" />
-    <img src="https://img.shields.io/badge/Live%20Reload-Real--Time-3FB950?style=flat-square" alt="Live Reload" />
+    <img src="https://img.shields.io/badge/VS%20Code-1.75%2B-007ACC?style=flat-square&logo=visualstudiocode" alt="VS Code 1.75+" />
+    <img src="https://img.shields.io/badge/No%20Office%20required-✓-D74322?style=flat-square" alt="No Office required" />
+    <img src="https://img.shields.io/badge/Dependencies-0-2EA44F?style=flat-square" alt="Zero dependencies" />
     <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
   </p>
+  <p><a href="README.pt-PT.md">Ler em Português</a></p>
 </div>
 
----
+<p align="center">
+  <img src="docs/screenshot.png" alt="PowerPoint Native Viewer showing a slide with a native chart, thumbnails and speaker notes" width="100%" />
+</p>
 
-## Porquê esta extensão?
+## Your slides, one click away
 
-Muitas extensões de PowerPoint para o VS Code sofrem de arranque lento, dependência do LibreOffice/PowerPoint em segundo plano, *zoom* com cortes na barra de deslocamento (`transform: scale`) ou deformação de texto.
+Stop switching windows to check a presentation. **PowerPoint Native Viewer** opens any `.pptx` in a VS Code tab and draws every slide as crisp vector graphics. You don't need PowerPoint, LibreOffice or an internet connection.
 
-O **PowerPoint Native Viewer** lê o arquivo `.pptx` (ZIP + OpenXML) diretamente em **Node.js puro** sem dependências externas e gera **SVG vetorial de alta precisão** em dezenas de milissegundos — tal como um leitor de PDF nativo.
+It is ideal when you **generate or edit decks with AI agents, Python or scripts**: save the file and the slide updates in a fraction of a second, right next to your code.
 
----
+## Why you'll love it
 
-## Funcionalidades principais
+**⚡ Instant**
+Decks open in a blink and rendering runs in the background, so VS Code never freezes.
 
-- **Renderização direta ultrarrápida (~30–140 ms):** sem invocar `POWERPNT.EXE`, `soffice` nem processos externos.
-- **Zoom vetorial perfeito (`25%`–`500%`):** dimensionamento real de *layout* (nunca `CSS transform: scale`), mantendo texto selecionável, gráficos nítidos e *scroll* funcional em qualquer ampliação. Inclui `Ctrl + Roda` centrado no cursor e menu rápido de percentagens (`50%`–`300%`, onde `100%` ajusta o slide à página).
-- **Atualização em tempo real automática:**
-  - Deteta alterações feitas por IAs, `python-pptx`, PowerPoint ou scripts externos (incluindo substituições atómicas e ficheiros fora do *workspace*).
-  - Faz *retry* silencioso caso o ficheiro esteja bloqueado a meio da gravação, evitando flashes de erro.
-  - Aplica *diff patching* no DOM: preserva o slide atual, o zoom e a posição de *scroll*, destacando brevemente os slides modificados.
-- **Suporte OOXML abrangente:**
-  - Herança completa de *placeholders* (`p:ph`), layouts e `txStyles` do *Slide Master*.
-  - Temas, `clrMap` / `clrMapOvr`, gradientes lineares e radiais, sombras (`outerShdw`) e ~30 formas e conectores (`bentConnector`, `curvedConnector`, setas, estrelas, chavetas e `custGeom`).
-  - Texto dentro de formas invertidas (`flipH`/`flipV`) permanece sempre legível e alinhado.
-  - Tabelas estilizadas (`ppt/tableStyles.xml` e estilos nativos integrados), listas numeradas (`buAutoNum`), tabulações com alinhamento direito/esquerdo, campos `slidenum` e hiperligações externas clicáveis.
-  - Imagens embutidas, `svgBlip`, recortes em forma (`ellipse`/`roundRect`) e *fallback* gracioso para `EMF/WMF`.
-  - Descoberta portátil de fontes locais (Windows/macOS/Linux) e extração automática de fontes embutidas no `.pptx` (`.ttf`/`.odttf`).
-- **Notas do orador & slides ocultos:** painel recolhível de notas (`N`) com indicador automático e identificação discreta de slides marcados como ocultos (`show="0"`).
+**🔄 Live as you edit**
+Every save is reflected immediately. Only the slides that changed are redrawn, and the viewer jumps straight to the slide that was just edited.
 
----
+**🔍 Sharp at any zoom**
+Vector rendering from 25% to 500%. Text stays crisp and selectable and the charts stay sharp.
 
-## Atalhos de teclado e rato
+**📊 Real charts, not blank boxes**
+Column, bar, line, area, pie, doughnut and scatter charts are drawn from the presentation's own data, together with SmartArt, tables, images and shapes.
 
-| Atalho / Ação | Função |
+**🗒️ Speaker notes and thumbnails**
+Browse with the thumbnail strip, read the speaker notes in a side drawer and spot hidden slides at a glance.
+
+**🔒 Private by design**
+Your files never leave your machine, and the viewer works fully offline.
+
+## What it shows faithfully
+
+- Themes, slide masters, layouts and placeholders
+- Text formatting, bullets, numbering, tabs and links
+- Shapes, connectors, arrows, gradients and shadows
+- Pictures (including SVG icons), cropping and shape masks
+- Tables with built-in and custom styles
+- Native charts, SmartArt and modern Office content
+- Fonts embedded in the presentation, plus your installed fonts
+
+## Shortcuts
+
+| Action | Shortcut |
 | --- | --- |
-| `Roda do rato` ou `←` / `→` / `PageUp` / `PageDown` | Trocar um slide de cada vez |
-| `Home` / `End` | Primeiro / último slide |
-| `Ctrl + Roda do rato` | Zoom focado no ponteiro |
-| `+` / `-` | Aumentar / reduzir zoom |
-| `0` ou `F` | Repor zoom para `100%` (ajustar à página) |
-| `B` | Mostrar / ocultar barra de miniaturas |
-| `N` | Abrir / fechar painel de notas do orador |
-| `Espaço + arrastar` ou botão do meio | Arrastar vista (*pan*) quando ampliado |
+| Next / previous slide | `→` `←` · `PageDown` `PageUp` · mouse wheel |
+| First / last slide | `Home` / `End` |
+| Zoom at the pointer | `Ctrl` + mouse wheel |
+| Zoom in / out / fit | `+` / `-` / `0` |
+| Toggle thumbnails | `B` |
+| Toggle speaker notes | `N` |
+| Pan when zoomed in | `Space` + drag, or middle mouse button |
 
----
+The **Open in PowerPoint** button (also in the editor title bar and in the Explorer right-click menu) hands the file over to the desktop app whenever you want to edit it.
 
-## Instalação e build local
+## Settings
 
-### Requisitos
-- **VS Code** `>= 1.75.0`
-- **Python 3** (apenas para empacotar o `.vsix` com a biblioteca padrão)
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `pptxNativeViewer.autoReload` | `true` | Refresh the slides automatically when the file changes on disk. |
+| `pptxNativeViewer.followEditedSlide` | `true` | When another slide is edited, jump to it automatically. |
 
-### Construir e instalar
+## Getting started
 
-```bash
-git clone https://github.com/henrique-correia-it/pptx-native-viewer.git
-cd pptx-native-viewer
-python scripts/build_vsix.py
-code --install-extension dist/pptx-native-viewer-2.1.0.vsix --force
-```
+1. Install the extension (**Extensions** view → `···` → **Install from VSIX…**).
+2. Open any `.pptx` file. That's it.
 
-Depois de instalar, execute **`Developer: Reload Window`** no VS Code (`Ctrl+Shift+P`) e abra qualquer ficheiro `.pptx`.
-
-*(Opcional)* Para definir como leitor predefinido de `.pptx` no `settings.json`:
+Want it to be the default for presentations? Add this to your `settings.json`:
 
 ```json
 "workbench.editorAssociations": {
@@ -81,42 +85,23 @@ Depois de instalar, execute **`Developer: Reload Window`** no VS Code (`Ctrl+Shi
 }
 ```
 
----
+## Good to know
 
-## Configuração
+- Legacy binary `.ppt` files (PowerPoint 97–2003) aren't supported. Save them as `.pptx` first.
+- 3D and radar charts are shown in their closest 2D form.
+- Old Windows metafile pictures (EMF/WMF) appear as a neat placeholder.
 
-| Definição | Predefinição | Descrição |
-| --- | --- | --- |
-| `pptxNativeViewer.autoReload` | `true` | Atualiza os slides em tempo real quando o ficheiro `.pptx` muda no disco. |
+## Build from source
 
----
-
-## Estrutura do projeto
-
-```text
-pptx-native-viewer/
-├── extension.js           # CustomReadonlyEditorProvider + vigilância dupla em tempo real
-├── lib/
-│   ├── zip_xml.js         # Leitor ZIP (Stored/Deflate/ZIP64) e parser XML puro em Node.js
-│   └── pptx_renderer.js   # Motor OOXML → SVG (temas, formas, tabelas, texto e fontes)
-├── media/
-│   ├── icon.svg / .png    # Ícone vetorial e rasterizado (256×256) da extensão
-│   ├── viewer.css         # Tema integrado nas variáveis nativas do VS Code
-│   └── viewer.js          # Zoom de layout, diff patching, notas, atalhos e navegação
-├── scripts/
-│   └── build_vsix.py      # Empacotador .vsix portátil sem dependências npm
-└── package.json           # Manifesto da extensão VS Code
+```bash
+git clone https://github.com/henrique-correia-it/pptx-native-viewer.git
+cd pptx-native-viewer
+npm test                       # run the test suite (Node.js 22+)
+python scripts/build_vsix.py   # creates dist/pptx-native-viewer-<version>.vsix
 ```
 
----
+The icon is generated by code: edit `scripts/make_icon.py` and run it (it needs Pillow and NumPy).
 
-## Limitações conhecidas
+## License
 
-- **Ficheiros `.ppt` binários antigos (OLE):** o formato legado pré-2007 não usa OpenXML/ZIP; nestes casos o leitor apresenta um aviso claro com atalho direto para abrir no PowerPoint (`PowerPoint ↗`).
-- **Gráficos/SmartArt complexos e metafiles `EMF/WMF`:** elementos `EMF/WMF` sem imagem alternativa embutida apresentam um marcador discreto em vez de imagem partida.
-
----
-
-## Licença
-
-Distribuído sob licença [MIT](LICENSE).
+[MIT](LICENSE). Free for personal and commercial use.

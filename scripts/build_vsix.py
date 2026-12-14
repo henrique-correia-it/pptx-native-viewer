@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -59,14 +60,70 @@ MANIFEST_XML = f"""<?xml version="1.0" encoding="utf-8"?>
 </PackageManifest>"""
 
 
+def github_base():
+    """(raw_base, blob_base) for the repository in package.json, e.g. https://github.com/owner/repo."""
+    url = (PKG.get("repository") or {}).get("url", "")
+    m = re.search(r"github\.com[/:]([^/]+)/([^/.]+)", url)
+    if not m:
+        return None
+    owner, repo = m.group(1), m.group(2)
+    branch = "main"
+    return (
+        f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/",
+        f"https://github.com/{owner}/{repo}/blob/{branch}/",
+    )
+
+
+def absolutize_readme(text):
+    """Like vsce: relative images/links do not resolve in the VS Code extension page or the Marketplace,
+    so point them at the GitHub repository (images -> raw files, links -> GitHub pages)."""
+    bases = github_base()
+    if not bases:
+        return text
+    raw, blob = bases
+
+    def is_relative(u):
+        return not re.match(r"^([a-z][a-z0-9+.-]*:|#|/)", u, re.I)
+
+    def html_attr(m):
+        attr, url = m.group(1), m.group(2)
+        if not is_relative(url):
+            return m.group(0)
+        return f'{attr}="{(raw if attr == "src" else blob) + url}"'
+
+    def md_link(m):
+        bang, label, url = m.group(1), m.group(2), m.group(3)
+        if not is_relative(url):
+            return m.group(0)
+        return f"{bang}[{label}]({(raw if bang else blob) + url})"
+
+    text = re.sub(r'\b(src|href)="([^"]+)"', html_attr, text)
+    text = re.sub(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)", md_link, text)
+    return text
+
+
+def regenerate_icon():
+    try:
+        import make_icon  # noqa: E402  (scripts/ is on sys.path when run as a script)
+
+        make_icon.main()
+    except ImportError as exc:
+        print(f"Icon not regenerated ({exc}); using the committed media/icon.png")
+
+
 def build_vsix() -> Path:
+    regenerate_icon()
     with zipfile.ZipFile(VSIX_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", CONTENT_TYPES_XML)
         zf.writestr("extension.vsixmanifest", MANIFEST_XML)
 
         for rel in INCLUDE_FILES:
             src = ROOT / rel
-            if src.is_file():
+            if not src.is_file():
+                continue
+            if rel == "README.md":
+                zf.writestr(f"extension/{rel}", absolutize_readme(src.read_text(encoding="utf-8")))
+            else:
                 zf.write(src, f"extension/{rel}")
 
         for folder in INCLUDE_DIRS:
