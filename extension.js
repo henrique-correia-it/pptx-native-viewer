@@ -542,11 +542,9 @@ class PptxNativeViewerProvider {
 
 function activate(context) {
   // Start the render worker immediately so it is warm by the time the first deck is resolved
-  // (if no deck is opened, e.g. activation at startup for the updater, it shuts down after a while)
   renderPool.warm();
   renderPool.scheduleIdleShutdown();
   context.subscriptions.push({ dispose: () => renderPool.dispose() });
-  require('./lib/updater').setupAutoUpdate(context, vscode);
   const provider = new PptxNativeViewerProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider('pptxNativeViewer.editor', provider, {

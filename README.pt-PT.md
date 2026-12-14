@@ -71,13 +71,11 @@ O botão **Abrir no PowerPoint** (também na barra do editor e no menu de contex
 | --- | --- | --- |
 | `pptxNativeViewer.autoReload` | `true` | Atualiza os slides automaticamente quando o ficheiro muda no disco. |
 | `pptxNativeViewer.followEditedSlide` | `true` | Quando outro slide é editado, salta automaticamente para ele. |
-| `pptxNativeViewer.autoUpdate` | `true` | Instala automaticamente as versões novas assim que são lançadas. |
 
 ## Começar
 
-1. Descarregue o `.vsix` mais recente em [Releases](https://github.com/henrique-correia-it/pptx-native-viewer/releases/latest).
-2. No VS Code: vista **Extensões** → `···` → **Install from VSIX…**
-3. Abra qualquer ficheiro `.pptx`. É só isso — as versões novas instalam-se sozinhas.
+1. Instale o **PowerPoint Native Viewer** a partir do [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=henrique-correia-it.pptx-native-viewer), ou pesquise-o na vista **Extensões** (`Ctrl+Shift+X`).
+2. Abra qualquer ficheiro `.pptx`. É só isso.
 
 Quer que seja o leitor predefinido das apresentações? Adicione ao `settings.json`:
 

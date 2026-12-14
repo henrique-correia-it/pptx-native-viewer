@@ -1,8 +1,8 @@
 name: Release
 
-# Every push to main: test, package, publish a GitHub Release with the .vsix (installed copies update
-# themselves via lib/updater.js) and publish to the VS Code Marketplace via Trusted Publishing (OIDC,
-# no stored token: policy configured in the Marketplace publisher's "Trusted Publishing" tab).
+# Every push to main: test, package, attach the .vsix to a GitHub Release and publish to the VS Code
+# Marketplace via Trusted Publishing (OIDC, no stored token: policy "Release workflow" in the Marketplace
+# publisher's "Trusted Publishing" tab). VS Code then updates installed copies on its own.
 # Version = MAJOR.MINOR from package.json + the workflow run number (2.2.17, 2.2.18, ...).
 on:
   push:
@@ -49,6 +49,4 @@ jobs:
             --title "v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
 
       - name: Publish to VS Code Marketplace
-        # The GitHub Release above already ships the update; a Marketplace hiccup must not fail the run
-        continue-on-error: true
         run: npx --yes @vscode/vsce@4 publish --oidc --no-dependencies --packagePath "pptx-native-viewer-$VERSION.vsix"
