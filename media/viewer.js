@@ -33,7 +33,6 @@
   const state = {
     slides: [],
     current: 0,
-    zoomMode: 'fit-page',
     zoom: 1.0,
     widthPt: 960,
     heightPt: 540,
@@ -78,14 +77,6 @@
     const pad = 44;
     const availW = Math.max(200, elViewport.clientWidth - pad);
     const availH = Math.max(150, elViewport.clientHeight - pad);
-
-    if (state.zoomMode === 'fit-page') {
-      const wFromH = availH * state.aspectRatio;
-      return Math.max(120, Math.floor(Math.min(availW, wFromH)));
-    }
-    if (state.zoomMode === 'fit-width') {
-      return Math.max(120, Math.floor(availW));
-    }
     const baseFit = Math.min(availW, availH * state.aspectRatio);
     return Math.max(120, Math.floor(baseFit * state.zoom));
   }
@@ -125,22 +116,12 @@
       elViewport.scrollTop = Math.max(0, relY * elViewport.scrollHeight - vy);
     }
 
-    if (state.zoomMode === 'fit-page') {
-      zoomValue.textContent = 'Ajustar';
-    } else if (state.zoomMode === 'fit-width') {
-      zoomValue.textContent = 'Largura';
-    } else {
-      zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
-    }
+    zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
 
     const menuItems = zoomMenu.querySelectorAll('button[data-zoom]');
     menuItems.forEach((item) => {
-      const z = item.dataset.zoom;
-      const isSelected =
-        (state.zoomMode === 'fit-page' && z === 'fit-page') ||
-        (state.zoomMode === 'fit-width' && z === 'fit-width') ||
-        (state.zoomMode === 'manual' && Math.abs(parseFloat(z) - state.zoom) < 0.01);
-      item.classList.toggle('selected', isSelected);
+      const z = parseFloat(item.dataset.zoom);
+      item.classList.toggle('selected', Number.isFinite(z) && Math.abs(z - state.zoom) < 0.01);
     });
   }
 
@@ -338,23 +319,13 @@
     updateControls();
   }
 
-  function setManualZoom(newZoom, focalClientPoint = null) {
-    state.zoomMode = 'manual';
+  function setZoom(newZoom, focalClientPoint = null) {
     state.zoom = Math.max(0.25, Math.min(5.0, Math.round(newZoom * 100) / 100));
     applyZoomToCards(focalClientPoint);
   }
 
-  function adjustManualZoom(deltaFactor, focalClientPoint = null) {
-    if (state.zoomMode === 'fit-page') {
-      state.zoom = 1.0;
-    } else if (state.zoomMode === 'fit-width') {
-      const pad = 44;
-      const availW = Math.max(200, elViewport.clientWidth - pad);
-      const availH = Math.max(150, elViewport.clientHeight - pad);
-      const baseFit = Math.min(availW, availH * state.aspectRatio);
-      state.zoom = baseFit > 0 ? availW / baseFit : 1.0;
-    }
-    setManualZoom(state.zoom + deltaFactor, focalClientPoint);
+  function adjustZoom(deltaFactor, focalClientPoint = null) {
+    setZoom(state.zoom + deltaFactor, focalClientPoint);
   }
 
   function closeZoomMenu() {
@@ -371,18 +342,8 @@
   zoomMenu.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-zoom]');
     if (!btn) return;
-    const val = btn.dataset.zoom;
-    if (val === 'fit-page') {
-      state.zoomMode = 'fit-page';
-      state.zoom = 1.0;
-      applyZoomToCards();
-    } else if (val === 'fit-width') {
-      state.zoomMode = 'fit-width';
-      applyZoomToCards();
-    } else {
-      const num = parseFloat(val);
-      if (Number.isFinite(num)) setManualZoom(num);
-    }
+    const num = parseFloat(btn.dataset.zoom);
+    if (Number.isFinite(num)) setZoom(num);
     closeZoomMenu();
   });
 
@@ -415,8 +376,8 @@
     else updateControls();
   });
 
-  btnZoomOut.addEventListener('click', () => adjustManualZoom(-0.15));
-  btnZoomIn.addEventListener('click', () => adjustManualZoom(0.15));
+  btnZoomOut.addEventListener('click', () => adjustZoom(-0.15));
+  btnZoomIn.addEventListener('click', () => adjustZoom(0.15));
 
   btnRetry.addEventListener('click', () => {
     showLoading('A renderizar slides...');
@@ -443,7 +404,7 @@
     (e) => {
       if (e.ctrlKey) {
         e.preventDefault();
-        adjustManualZoom(e.deltaY < 0 ? 0.12 : -0.12, { x: e.clientX, y: e.clientY });
+        adjustZoom(e.deltaY < 0 ? 0.12 : -0.12, { x: e.clientX, y: e.clientY });
         return;
       }
 
@@ -521,19 +482,13 @@
       goToSlide(state.slides.length - 1);
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault();
-      adjustManualZoom(0.15);
+      adjustZoom(0.15);
     } else if (e.key === '-') {
       e.preventDefault();
-      adjustManualZoom(-0.15);
+      adjustZoom(-0.15);
     } else if (e.key === '0' || e.key.toLowerCase() === 'f') {
       e.preventDefault();
-      state.zoomMode = 'fit-page';
-      state.zoom = 1.0;
-      applyZoomToCards();
-    } else if (e.key.toLowerCase() === 'w') {
-      e.preventDefault();
-      state.zoomMode = 'fit-width';
-      applyZoomToCards();
+      setZoom(1.0);
     } else if (e.key.toLowerCase() === 'b') {
       state.sidebarOpen = !state.sidebarOpen;
       elSidebar.classList.toggle('collapsed', !state.sidebarOpen);

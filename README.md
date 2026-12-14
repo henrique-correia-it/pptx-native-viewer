@@ -25,7 +25,7 @@ O **PowerPoint Native Viewer** lê o arquivo `.pptx` (ZIP + OpenXML) diretamente
 ## Funcionalidades principais
 
 - **Renderização direta ultrarrápida (~30–140 ms):** sem invocar `POWERPNT.EXE`, `soffice` nem processos externos.
-- **Zoom vetorial perfeito (`25%`–`500%`):** dimensionamento real de *layout* (nunca `CSS transform: scale`), mantendo texto selecionável, gráficos nítidos e *scroll* funcional em qualquer ampliação. Inclui `Ctrl + Roda` centrado no cursor e menu rápido (`Ajustar à página`, `Ajustar à largura`, `50%`–`300%`).
+- **Zoom vetorial perfeito (`25%`–`500%`):** dimensionamento real de *layout* (nunca `CSS transform: scale`), mantendo texto selecionável, gráficos nítidos e *scroll* funcional em qualquer ampliação. Inclui `Ctrl + Roda` centrado no cursor e menu rápido de percentagens (`50%`–`300%`, onde `100%` ajusta o slide à página).
 - **Atualização em tempo real automática:**
   - Deteta alterações feitas por IAs, `python-pptx`, PowerPoint ou scripts externos (incluindo substituições atómicas e ficheiros fora do *workspace*).
   - Faz *retry* silencioso caso o ficheiro esteja bloqueado a meio da gravação, evitando flashes de erro.
@@ -49,8 +49,7 @@ O **PowerPoint Native Viewer** lê o arquivo `.pptx` (ZIP + OpenXML) diretamente
 | `Home` / `End` | Primeiro / último slide |
 | `Ctrl + Roda do rato` | Zoom focado no ponteiro |
 | `+` / `-` | Aumentar / reduzir zoom |
-| `0` ou `F` | Ajustar slide inteiro à página |
-| `W` | Ajustar à largura |
+| `0` ou `F` | Repor zoom para `100%` (ajustar à página) |
 | `B` | Mostrar / ocultar barra de miniaturas |
 | `N` | Abrir / fechar painel de notas do orador |
 | `Espaço + arrastar` ou botão do meio | Arrastar vista (*pan*) quando ampliado |

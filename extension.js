@@ -267,13 +267,10 @@ class PptxNativeViewerProvider {
         </button>
         <div class="zoom-menu-wrap">
           <button id="btnZoomMenu" class="ghost-btn zoom-trigger" title="Escolher nível de zoom">
-            <span id="zoomValue">Ajustar</span>
+            <span id="zoomValue">100%</span>
             <svg class="chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>
           </button>
           <div id="zoomMenu" class="zoom-menu hidden">
-            <button data-zoom="fit-page"><span>Ajustar à página</span><kbd>0</kbd></button>
-            <button data-zoom="fit-width"><span>Ajustar à largura</span><kbd>W</kbd></button>
-            <div class="menu-sep"></div>
             <button data-zoom="0.5"><span>50%</span></button>
             <button data-zoom="0.75"><span>75%</span></button>
             <button data-zoom="1"><span>100%</span></button>
