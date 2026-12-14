@@ -523,6 +523,28 @@ button:disabled {
   animation: spin 0.8s linear infinite;
 }
 
+/* Perceived speed: the loading indicator only appears if loading takes noticeably long */
+.overlay:not(.error) .spinner,
+.overlay:not(.error) .overlay-text {
+  opacity: 0;
+  animation-name: spin, overlay-reveal;
+  animation-duration: 0.8s, 0.2s;
+  animation-timing-function: linear, ease-out;
+  animation-iteration-count: infinite, 1;
+  animation-delay: 0s, 0.25s;
+  animation-fill-mode: none, forwards;
+}
+
+.overlay:not(.error) .overlay-text {
+  animation: overlay-reveal 0.2s ease-out 0.25s forwards;
+}
+
+@keyframes overlay-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

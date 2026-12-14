@@ -4,7 +4,7 @@ const vscode = require('vscode');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { getLocalFonts, cssString } = require('./lib/pptx_renderer');
+const { getLocalFonts, cssString } = require('./lib/fonts');
 
 function getNonce() {
   return crypto.randomBytes(16).toString('hex');
@@ -14,6 +14,7 @@ function getNonce() {
 const RETRY_DELAYS_MS = [50, 120, 250, 500, 900, 1500];
 const RELOAD_DEBOUNCE_MS = 45;
 const POLL_INTERVAL_MS = 1500;
+const WORKER_IDLE_MS = 5 * 60 * 1000;
 const TRANSIENT_CODES = new Set(['EBUSY', 'EACCES', 'EPERM', 'ENOENT', 'EMPTY']);
 
 let localFontsCache = null;
@@ -29,18 +30,25 @@ function getLocalFontsCached() {
 }
 
 /**
- * Runs rendering in a worker thread (falls back to in-process rendering if workers are unavailable).
- * Requests are strictly sequential; every result is returned to the caller (never dropped), which keeps
- * the renderer's delta-delivery state in sync with the webview.
+ * One worker thread shared by every open presentation, started as soon as the extension activates so it is
+ * already warm when the first deck is opened. Falls back to in-process rendering if workers are unavailable.
+ * Requests are processed in order and every result is handed back (never dropped), which keeps each
+ * document's delta-delivery state in sync with its webview.
  */
-class RenderClient {
+class RenderPool {
   constructor() {
     this.worker = null;
     this.pending = new Map();
     this.seq = 0;
-    this.local = null;
+    this.workerDocs = new Set();
+    this.openDocs = new Set();
+    this.localDocs = new Map();
     this.workerFailed = false;
-    this.started = false;
+    this.idleTimer = null;
+  }
+
+  warm() {
+    this._ensureWorker();
   }
 
   _ensureWorker() {
@@ -51,6 +59,10 @@ class RenderClient {
       w.on('message', (msg) => {
         const p = this.pending.get(msg.id);
         if (!p) return;
+        if (msg.ok && msg.partial) {
+          if (p.onPartial) p.onPartial(msg.result);
+          return;
+        }
         this.pending.delete(msg.id);
         if (msg.ok) p.resolve(msg.result);
         else {
@@ -60,54 +72,90 @@ class RenderClient {
         }
       });
       const failAll = (reason) => {
+        if (this.worker !== w) return;
+        this.worker = null;
+        this.workerDocs.clear();
         for (const p of this.pending.values()) {
           const err = new Error(reason);
           err.code = 'EWORKER';
           p.reject(err);
         }
         this.pending.clear();
-        this.worker = null;
-        this.started = false;
       };
       w.on('error', (err) => failAll(`Falha no processo de renderização: ${err && err.message ? err.message : err}`));
-      w.on('exit', (code) => {
-        if (this.worker === w) failAll(`Processo de renderização terminou (código ${code}).`);
-      });
+      w.on('exit', (code) => failAll(`Processo de renderização terminou (código ${code}).`));
+      // Must come after the listeners (adding a 'message' listener re-refs the port): never keep the host alive
+      w.unref();
       this.worker = w;
     } catch {
       this.workerFailed = true;
     }
   }
 
-  /** @returns {Promise<object>} */
-  render(req) {
+  open(docId) {
+    this.openDocs.add(docId);
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    this._ensureWorker();
+  }
+
+  /**
+   * @param {string} docId
+   * @param {{ fsPath: string, force?: boolean, resetDelivery?: boolean, progressive?: boolean }} req
+   * @param {(partial: object) => void} [onPartial] receives the first-slide result of a progressive render
+   * @returns {Promise<object>}
+   */
+  render(docId, req, onPartial) {
     this._ensureWorker();
     if (!this.worker) {
-      if (!this.local) {
+      let local = this.localDocs.get(docId);
+      if (!local) {
         const { DocumentRenderer } = require('./lib/render_core');
-        this.local = new DocumentRenderer();
+        local = new DocumentRenderer();
+        this.localDocs.set(docId, local);
       }
-      return this.local.renderFile(req);
+      return local.renderFile({ fsPath: req.fsPath, force: req.force, resetDelivery: req.resetDelivery });
     }
     const id = ++this.seq;
-    // A freshly (re)started worker knows nothing about what the webview already holds
-    const fresh = !this.started;
-    this.started = true;
+    // A (re)started worker knows nothing about what this document's webview already holds
+    const fresh = !this.workerDocs.has(docId);
+    this.workerDocs.add(docId);
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ ...req, id, resetDelivery: req.resetDelivery || fresh });
+      this.pending.set(id, { resolve, reject, onPartial });
+      this.worker.postMessage({ ...req, op: 'render', id, docId, resetDelivery: req.resetDelivery || fresh });
     });
   }
 
-  dispose() {
-    if (this.worker) {
-      const w = this.worker;
-      this.worker = null;
-      w.terminate().catch(() => {});
+  close(docId) {
+    this.openDocs.delete(docId);
+    this.localDocs.delete(docId);
+    this.workerDocs.delete(docId);
+    if (this.worker) this.worker.postMessage({ op: 'close', docId });
+    // Keep the warm worker around for a while in case another deck is opened soon
+    if (!this.openDocs.size && !this.idleTimer) {
+      this.idleTimer = setTimeout(() => {
+        this.idleTimer = null;
+        if (!this.openDocs.size) this.dispose();
+      }, WORKER_IDLE_MS);
+      if (this.idleTimer.unref) this.idleTimer.unref();
     }
+  }
+
+  dispose() {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    const w = this.worker;
+    this.worker = null;
+    this.workerDocs.clear();
     this.pending.clear();
+    if (w) w.terminate().catch(() => {});
   }
 }
+
+const renderPool = new RenderPool();
+let docSeq = 0;
 
 class PptxNativeViewerProvider {
   constructor(context) {
@@ -143,8 +191,37 @@ class PptxNativeViewerProvider {
 
     webview.html = this.getHtml(webview, path.basename(fsPath));
 
-    const client = new RenderClient();
+    const docId = `d${++docSeq}`;
+    renderPool.open(docId);
     const config = () => vscode.workspace.getConfiguration('pptxNativeViewer');
+
+    // Rendering starts right away, in parallel with the webview booting; messages wait until it is ready
+    let webviewReady = false;
+    let outbox = [];
+    let fontCssPending = true;
+    const post = (msg) => {
+      if (msg.type === 'slides' && fontCssPending) {
+        msg.localFontCss = localFontCss;
+        fontCssPending = false;
+      }
+      if (webviewReady) webview.postMessage(msg);
+      else outbox.push(msg);
+    };
+    const slidesMessage = (result, isLiveUpdate) => ({
+      type: 'slides',
+      fileName: path.basename(fsPath),
+      widthPt: result.widthPt,
+      heightPt: result.heightPt,
+      slides: result.slides,
+      mediaInUse: result.mediaInUse,
+      newMedia: result.newMedia,
+      fonts: result.fonts,
+      newFonts: result.newFonts,
+      partial: !!result.partial,
+      isLiveUpdate: !!isLiveUpdate,
+      followEditedSlide: config().get('followEditedSlide', true),
+      stats: result.stats,
+    });
 
     let disposed = false;
     let hasRenderedOnce = false;
@@ -182,26 +259,23 @@ class PptxNativeViewerProvider {
       try {
         const resetDelivery = needsReset;
         needsReset = false;
-        const result = await client.render({ fsPath, force: opts.force || resetDelivery, resetDelivery });
+        if (resetDelivery) fontCssPending = true;
+        // Full (re)loads paint the first slide first, then stream the rest of the deck
+        const progressive = resetDelivery && !opts.isLiveUpdate;
+        const result = await renderPool.render(
+          docId,
+          { fsPath, force: opts.force || resetDelivery, resetDelivery, progressive },
+          (partial) => {
+            if (disposed) return;
+            hasRenderedOnce = true;
+            post(slidesMessage(partial, false));
+          }
+        );
         if (disposed) return;
         lastStat = result.stat;
         if (!result.unchanged) {
           hasRenderedOnce = true;
-          webview.postMessage({
-            type: 'slides',
-            fileName: path.basename(fsPath),
-            widthPt: result.widthPt,
-            heightPt: result.heightPt,
-            slides: result.slides,
-            mediaInUse: result.mediaInUse,
-            newMedia: result.newMedia,
-            fonts: result.fonts,
-            newFonts: result.newFonts,
-            localFontCss: resetDelivery ? localFontCss : undefined,
-            isLiveUpdate: !!opts.isLiveUpdate,
-            followEditedSlide: config().get('followEditedSlide', true),
-            stats: result.stats,
-          });
+          post(slidesMessage(result, opts.isLiveUpdate));
         }
       } catch (err) {
         if (disposed) return;
@@ -215,7 +289,7 @@ class PptxNativeViewerProvider {
           retryOpts = { ...opts, attempt: attempt + 1, delay: RETRY_DELAYS_MS[attempt] };
         } else if (!(hasRenderedOnce && opts.isLiveUpdate)) {
           // Keep showing the last good render during live edits; only surface errors otherwise
-          webview.postMessage({ type: 'error', message: msg });
+          post({ type: 'error', message: msg });
         }
       } finally {
         inFlight = false;
@@ -266,9 +340,17 @@ class PptxNativeViewerProvider {
     const msgSub = webview.onDidReceiveMessage(async (msg) => {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'ready') {
-        // (Re)loaded webview holds nothing yet: deliver everything again
-        needsReset = true;
-        request({ force: true, isLiveUpdate: false });
+        if (!webviewReady) {
+          // First boot: the render started at open time; hand over whatever is already done
+          webviewReady = true;
+          const queuedMsgs = outbox;
+          outbox = [];
+          for (const m of queuedMsgs) webview.postMessage(m);
+        } else {
+          // The webview was reloaded and holds nothing anymore: deliver everything again
+          needsReset = true;
+          request({ force: true, isLiveUpdate: false });
+        }
       } else if (msg.type === 'reload') {
         needsReset = true;
         request({ force: true, isLiveUpdate: false });
@@ -287,6 +369,7 @@ class PptxNativeViewerProvider {
       if (e.affectsConfiguration('pptxNativeViewer')) updatePolling();
     });
     updatePolling();
+    request({ force: true, isLiveUpdate: false });
 
     const dirPath = path.dirname(fsPath);
     const baseName = path.basename(fsPath);
@@ -320,7 +403,7 @@ class PptxNativeViewerProvider {
       if (reloadTimer) clearTimeout(reloadTimer);
       if (retryTimer) clearTimeout(retryTimer);
       if (pollTimer) clearInterval(pollTimer);
-      client.dispose();
+      renderPool.close(docId);
       msgSub.dispose();
       viewStateSub.dispose();
       configSub.dispose();
@@ -454,6 +537,9 @@ class PptxNativeViewerProvider {
 }
 
 function activate(context) {
+  // Start the render worker immediately so it is warm by the time the first deck is resolved
+  renderPool.warm();
+  context.subscriptions.push({ dispose: () => renderPool.dispose() });
   const provider = new PptxNativeViewerProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider('pptxNativeViewer.editor', provider, {

@@ -124,3 +124,22 @@ test('one malformed element does not blank the whole slide', () => {
   const { slides } = new PptxRenderSession().render(buf);
   assert.ok(slides[0].svg.includes('>SmartArt<'), 'other shapes on the slide must still render');
 });
+
+test('progressive first paint delivers slide 1 first, then only the rest', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pptx-viewer-'));
+  const file = path.join(dir, 'deck.pptx');
+  try {
+    fs.writeFileSync(file, read('shared_media.pptx'));
+    const r = new DocumentRenderer();
+    const first = await r.renderFile({ fsPath: file, force: true, resetDelivery: true, only: [0] });
+    assert.strictEqual(first.partial, true);
+    assert.deepStrictEqual(first.slides.map((s) => (s ? 1 : 0)), [1, 0, 0, 0, 0, 0]);
+    assert.strictEqual(first.stats.renderedSlides, 1);
+    const rest = await r.renderFile({ fsPath: file });
+    assert.strictEqual(rest.unchanged, false, 'a partial pass must not mark the file as delivered');
+    assert.deepStrictEqual(rest.slides.map((s) => (s ? 1 : 0)), [0, 1, 1, 1, 1, 1]);
+    assert.strictEqual(rest.newMedia.length, 0, 'media already sent with slide 1');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
