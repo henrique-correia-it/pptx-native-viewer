@@ -65,9 +65,9 @@
   }
 
   function scopeThumbSvg(svg) {
-    return String(svg || '').replace(/\b(id|href|clip-path|marker-start|marker-end|fill|filter)="([^"]*)"/g, (m, attr, val) => {
+    return String(svg || '').replace(/\b(id|href|clip-path|marker-start|marker-end|fill|stroke|filter)="([^"]*)"/g, (m, attr, val) => {
       if (attr === 'id') return `id="th_${val}"`;
-      if (val.startsWith('url(#')) return `${attr}="url(#th_${val.slice(5)}`;
+      if (val.startsWith('url(#')) return `${attr}="url(#th_${val.slice(5)}"`;
       if (attr === 'href' && val.startsWith('#')) return `href="#th_${val.slice(1)}"`;
       return m;
     });
