@@ -1,7 +1,8 @@
 name: Release
 
-# Every push to main: test, package and publish a GitHub Release with the .vsix.
-# Installed copies of the extension pick it up automatically (lib/updater.js).
+# Every push to main: test, package, publish a GitHub Release with the .vsix (installed copies update
+# themselves via lib/updater.js) and publish to the VS Code Marketplace via Trusted Publishing (OIDC,
+# no stored token: policy configured in the Marketplace publisher's "Trusted Publishing" tab).
 # Version = MAJOR.MINOR from package.json + the workflow run number (2.2.17, 2.2.18, ...).
 on:
   push:
@@ -14,6 +15,7 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -45,3 +47,8 @@ jobs:
           git log -1 --pretty=%B > notes.md
           gh release create "v$VERSION" "pptx-native-viewer-$VERSION.vsix" \
             --title "v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+
+      - name: Publish to VS Code Marketplace
+        # The GitHub Release above already ships the update; a Marketplace hiccup must not fail the run
+        continue-on-error: true
+        run: npx --yes @vscode/vsce@3 publish --oidc --no-dependencies --packagePath "pptx-native-viewer-$VERSION.vsix"
