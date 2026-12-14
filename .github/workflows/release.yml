@@ -38,7 +38,7 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Package
-        run: npx --yes @vscode/vsce@3 package --no-dependencies -o "pptx-native-viewer-$VERSION.vsix"
+        run: npx --yes @vscode/vsce@4 package --no-dependencies -o "pptx-native-viewer-$VERSION.vsix"
 
       - name: Publish GitHub Release
         env:
@@ -51,4 +51,4 @@ jobs:
       - name: Publish to VS Code Marketplace
         # The GitHub Release above already ships the update; a Marketplace hiccup must not fail the run
         continue-on-error: true
-        run: npx --yes @vscode/vsce@3 publish --oidc --no-dependencies --packagePath "pptx-native-viewer-$VERSION.vsix"
+        run: npx --yes @vscode/vsce@4 publish --oidc --no-dependencies --packagePath "pptx-native-viewer-$VERSION.vsix"
