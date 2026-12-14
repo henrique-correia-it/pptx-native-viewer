@@ -20,12 +20,10 @@
   const btnModeSingle = document.getElementById('btnModeSingle');
   const btnModeScroll = document.getElementById('btnModeScroll');
   const btnFitPage = document.getElementById('btnFitPage');
-  const btnFitWidth = document.getElementById('btnFitWidth');
   const btnZoomOut = document.getElementById('btnZoomOut');
   const btnZoomIn = document.getElementById('btnZoomIn');
   const btnZoomMenu = document.getElementById('btnZoomMenu');
   const zoomMenu = document.getElementById('zoomMenu');
-  const renderBadge = document.getElementById('renderBadge');
   const liveIndicator = document.getElementById('liveIndicator');
   const liveText = document.getElementById('liveText');
   const btnNotes = document.getElementById('btnNotes');
@@ -34,7 +32,6 @@
   const notesSlideNum = document.getElementById('notesSlideNum');
   const notesBody = document.getElementById('notesBody');
   const btnCloseNotes = document.getElementById('btnCloseNotes');
-  const btnReload = document.getElementById('btnReload');
   const btnOpenPpt = document.getElementById('btnOpenPpt');
 
   const state = {
@@ -160,7 +157,6 @@
     }
 
     btnFitPage.classList.toggle('active', state.zoomMode === 'fit-page');
-    btnFitWidth.classList.toggle('active', state.zoomMode === 'fit-width');
 
     if (state.zoomMode === 'fit-page') {
       btnZoomMenu.textContent = 'Página ▾';
@@ -196,13 +192,6 @@
     btnNext.disabled = total === 0 || state.current >= total - 1;
     btnModeSingle.classList.toggle('active', state.viewMode === 'single');
     btnModeScroll.classList.toggle('active', state.viewMode === 'scroll');
-
-    if (typeof state.elapsedMs === 'number' && total > 0) {
-      renderBadge.textContent = `${Math.round(state.elapsedMs)} ms`;
-      renderBadge.title = `${total} slides renderizados diretamente em ${state.elapsedMs} ms`;
-    } else {
-      renderBadge.textContent = '';
-    }
 
     const thumbs = elSidebar.querySelectorAll('.thumb');
     thumbs.forEach((t, idx) => {
@@ -556,18 +545,8 @@
     applyZoomToCards();
   });
 
-  btnFitWidth.addEventListener('click', () => {
-    state.zoomMode = 'fit-width';
-    applyZoomToCards();
-  });
-
   btnZoomOut.addEventListener('click', () => adjustManualZoom(-0.15));
   btnZoomIn.addEventListener('click', () => adjustManualZoom(0.15));
-
-  btnReload.addEventListener('click', () => {
-    setLivePill('syncing', 'A recarregar...');
-    vscode.postMessage({ type: 'reload' });
-  });
 
   btnRetry.addEventListener('click', () => {
     showLoading('A renderizar slides...');

@@ -253,37 +253,36 @@ class PptxNativeViewerProvider {
 </head>
 <body>
   <header class="toolbar">
-    <div class="group">
-      <button id="btnSidebar" class="icon-btn" title="Mostrar/ocultar miniaturas (B)" aria-label="Miniaturas">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg>
+    <div class="group group-left">
+      <button id="btnSidebar" class="icon-btn ghost-btn" title="Mostrar/ocultar miniaturas (B)" aria-label="Miniaturas">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg>
       </button>
-      <span class="sep"></span>
-      <button id="btnPrev" class="icon-btn" title="Slide anterior (←)" aria-label="Slide anterior">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="10 3.5 5.5 8 10 12.5"/></svg>
-      </button>
-      <div class="slide-counter">
-        <input id="slideInput" type="number" min="1" value="1" aria-label="Número do slide" />
-        <span id="slideTotal">/ 0</span>
+      <div class="nav-pill">
+        <button id="btnPrev" class="icon-btn ghost-btn" title="Slide anterior (←)" aria-label="Slide anterior">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 3.5 5 8 9.5 12.5"/></svg>
+        </button>
+        <div class="slide-counter">
+          <input id="slideInput" type="number" min="1" value="1" aria-label="Número do slide" />
+          <span id="slideTotal">/ 0</span>
+        </div>
+        <button id="btnNext" class="icon-btn ghost-btn" title="Próximo slide (→)" aria-label="Próximo slide">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 3.5 11 8 6.5 12.5"/></svg>
+        </button>
       </div>
-      <button id="btnNext" class="icon-btn" title="Próximo slide (→)" aria-label="Próximo slide">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 3.5 10.5 8 6 12.5"/></svg>
-      </button>
     </div>
 
-    <div class="group">
+    <div class="group group-center">
       <div class="segmented" role="group" aria-label="Modo de visualização">
         <button id="btnModeSingle" class="active" title="Ver um slide de cada vez">Slide</button>
         <button id="btnModeScroll" title="Ver todos os slides em scroll contínuo">Scroll</button>
       </div>
       <span class="sep"></span>
-      <button id="btnFitPage" class="active" title="Ajustar slide inteiro ao ecrã (0)">Página</button>
-      <button id="btnFitWidth" title="Ajustar à largura (W)">Largura</button>
-      <div class="zoom-control">
-        <button id="btnZoomOut" class="icon-btn" title="Reduzir zoom (− / Ctrl+roda)" aria-label="Reduzir zoom">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/></svg>
+      <div class="zoom-pill">
+        <button id="btnZoomOut" class="icon-btn ghost-btn" title="Reduzir zoom (− / Ctrl+roda)" aria-label="Reduzir zoom">
+          <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/></svg>
         </button>
         <div class="zoom-menu-wrap">
-          <button id="btnZoomMenu" class="zoom-label" title="Escolher nível de zoom">Página ▾</button>
+          <button id="btnZoomMenu" class="ghost-btn zoom-label" title="Escolher nível de zoom">Página ▾</button>
           <div id="zoomMenu" class="zoom-menu hidden">
             <button data-zoom="fit-page">Ajustar página</button>
             <button data-zoom="fit-width">Ajustar à largura</button>
@@ -297,23 +296,29 @@ class PptxNativeViewerProvider {
             <button data-zoom="3">300%</button>
           </div>
         </div>
-        <button id="btnZoomIn" class="icon-btn" title="Aumentar zoom (+ / Ctrl+roda)" aria-label="Aumentar zoom">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/><line x1="8" y1="3.5" x2="8" y2="12.5"/></svg>
+        <button id="btnZoomIn" class="icon-btn ghost-btn" title="Aumentar zoom (+ / Ctrl+roda)" aria-label="Aumentar zoom">
+          <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/><line x1="8" y1="3.5" x2="8" y2="12.5"/></svg>
         </button>
       </div>
+      <button id="btnFitPage" class="icon-btn ghost-btn active" title="Ajustar à página (0 / F)" aria-label="Ajustar à página">
+        <svg viewBox="0 0 16 16" width="14.5" height="14.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5 2.5 2.5 2.5 2.5 5.5"/><polyline points="10.5 2.5 13.5 2.5 13.5 5.5"/><polyline points="5.5 13.5 2.5 13.5 2.5 10.5"/><polyline points="10.5 13.5 13.5 13.5 13.5 10.5"/><rect x="5.2" y="5.5" width="5.6" height="5" rx="0.8"/></svg>
+      </button>
     </div>
 
-    <div class="group">
+    <div class="group group-right">
       <div id="liveIndicator" class="live-pill" title="Atualização automática em tempo real ativa">
         <span class="live-dot"></span>
         <span id="liveText">Live</span>
       </div>
-      <span id="renderBadge" class="render-badge" title="Tempo de renderização"></span>
-      <button id="btnNotes" title="Notas do orador (N)">Notas<span id="notesDot" class="notes-dot hidden"></span></button>
-      <button id="btnReload" class="icon-btn" title="Recarregar slides" aria-label="Recarregar">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><polyline points="13.5 2.5 13.5 5.5 10.5 5.5"/></svg>
+      <button id="btnNotes" class="ghost-btn" title="Notas do orador (N)">
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="8.7" x2="11" y2="8.7"/><line x1="5" y1="11.3" x2="8.5" y2="11.3"/></svg>
+        <span>Notas</span>
+        <span id="notesDot" class="notes-dot hidden"></span>
       </button>
-      <button id="btnOpenPpt" title="Abrir ficheiro no PowerPoint">PowerPoint ↗</button>
+      <button id="btnOpenPpt" class="ghost-btn accent-link" title="Abrir ficheiro no Microsoft PowerPoint">
+        <span>PowerPoint</span>
+        <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="11.5" x2="11.5" y2="4.5"/><polyline points="6 4.5 11.5 4.5 11.5 10"/></svg>
+      </button>
     </div>
   </header>
 
