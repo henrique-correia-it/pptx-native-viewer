@@ -1,0 +1,11 @@
+.github/**
+.vscode/**
+docs/**
+scripts/**
+test/**
+dist/**
+**/__pycache__/**
+**/*.pyc
+*.vsix
+README.pt-PT.md
+.gitignore

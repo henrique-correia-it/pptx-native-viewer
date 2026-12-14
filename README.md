@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="media/icon.png" alt="PowerPoint Native Viewer" width="112" height="112" />
+  <img src="https://raw.githubusercontent.com/henrique-correia-it/pptx-native-viewer/main/media/icon.png" alt="PowerPoint Native Viewer" width="112" height="112" />
   <h1>PowerPoint Native Viewer</h1>
   <p><strong>Open <code>.pptx</code> files right inside VS Code: sharp, instant and always up to date.</strong></p>
   <p>
@@ -8,11 +8,11 @@
     <img src="https://img.shields.io/badge/Dependencies-0-2EA44F?style=flat-square" alt="Zero dependencies" />
     <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
   </p>
-  <p><a href="README.pt-PT.md">Ler em Português</a></p>
+  <p><a href="https://github.com/henrique-correia-it/pptx-native-viewer/blob/main/README.pt-PT.md">Ler em Português</a></p>
 </div>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="PowerPoint Native Viewer showing a slide with a native chart, thumbnails and speaker notes" width="100%" />
+  <img src="https://raw.githubusercontent.com/henrique-correia-it/pptx-native-viewer/main/docs/screenshot.png" alt="PowerPoint Native Viewer showing a slide with a native chart, thumbnails and speaker notes" width="100%" />
 </p>
 
 ## Your slides, one click away
