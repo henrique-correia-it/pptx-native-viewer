@@ -25,8 +25,8 @@ O **PowerPoint Native Viewer** lê o arquivo `.pptx` (ZIP + OpenXML) diretamente
 ## Funcionalidades principais
 
 - **Renderização direta ultrarrápida (~30–140 ms):** sem invocar `POWERPNT.EXE`, `soffice` nem processos externos.
-- **Zoom vetorial perfeito (`25%`–`500%`):** dimensionamento real de *layout* (nunca `CSS transform: scale`), mantendo texto selecionável, gráficos nítidos e *scroll* funcional em qualquer ampliação. Inclui `Ctrl + Roda` centrado no cursor e menu rápido (`Página`, `Largura`, `50%`–`300%`).
-- **Atualização em tempo real (`● Live`):**
+- **Zoom vetorial perfeito (`25%`–`500%`):** dimensionamento real de *layout* (nunca `CSS transform: scale`), mantendo texto selecionável, gráficos nítidos e *scroll* funcional em qualquer ampliação. Inclui `Ctrl + Roda` centrado no cursor e menu rápido (`Ajustar à página`, `Ajustar à largura`, `50%`–`300%`).
+- **Atualização em tempo real automática:**
   - Deteta alterações feitas por IAs, `python-pptx`, PowerPoint ou scripts externos (incluindo substituições atómicas e ficheiros fora do *workspace*).
   - Faz *retry* silencioso caso o ficheiro esteja bloqueado a meio da gravação, evitando flashes de erro.
   - Aplica *diff patching* no DOM: preserva o slide atual, o zoom e a posição de *scroll*, destacando brevemente os slides modificados.
@@ -45,7 +45,7 @@ O **PowerPoint Native Viewer** lê o arquivo `.pptx` (ZIP + OpenXML) diretamente
 
 | Atalho / Ação | Função |
 | --- | --- |
-| `←` / `→` ou `PageUp` / `PageDown` | Slide anterior / seguinte (modo Slide) |
+| `Roda do rato` ou `←` / `→` / `PageUp` / `PageDown` | Trocar um slide de cada vez |
 | `Home` / `End` | Primeiro / último slide |
 | `Ctrl + Roda do rato` | Zoom focado no ponteiro |
 | `+` / `-` | Aumentar / reduzir zoom |

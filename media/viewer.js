@@ -17,15 +17,11 @@
   const slideInput = document.getElementById('slideInput');
   const slideTotal = document.getElementById('slideTotal');
 
-  const btnModeSingle = document.getElementById('btnModeSingle');
-  const btnModeScroll = document.getElementById('btnModeScroll');
-  const btnFitPage = document.getElementById('btnFitPage');
   const btnZoomOut = document.getElementById('btnZoomOut');
   const btnZoomIn = document.getElementById('btnZoomIn');
   const btnZoomMenu = document.getElementById('btnZoomMenu');
+  const zoomValue = document.getElementById('zoomValue');
   const zoomMenu = document.getElementById('zoomMenu');
-  const liveIndicator = document.getElementById('liveIndicator');
-  const liveText = document.getElementById('liveText');
   const btnNotes = document.getElementById('btnNotes');
   const notesDot = document.getElementById('notesDot');
   const notesDrawer = document.getElementById('notesDrawer');
@@ -37,7 +33,6 @@
   const state = {
     slides: [],
     current: 0,
-    viewMode: 'single',
     zoomMode: 'fit-page',
     zoom: 1.0,
     widthPt: 960,
@@ -45,14 +40,12 @@
     aspectRatio: 16 / 9,
     sidebarOpen: true,
     notesOpen: false,
-    elapsedMs: null,
     lastFontCss: '',
   };
 
-  let scrollObserver = null;
-  let liveTimer = null;
   let spaceDown = false;
   let panState = null;
+  let wheelLockUntil = 0;
 
   function showLoading(msg) {
     elOverlay.classList.remove('hidden', 'error');
@@ -70,30 +63,6 @@
   function hideOverlay() {
     elOverlay.classList.add('hidden');
     elOverlay.classList.remove('error');
-  }
-
-  function setLivePill(mode, text) {
-    if (liveTimer) {
-      clearTimeout(liveTimer);
-      liveTimer = null;
-    }
-    liveIndicator.classList.remove('syncing', 'updated', 'warn');
-    if (mode === 'syncing') {
-      liveIndicator.classList.add('syncing');
-      liveText.textContent = text || 'A sincronizar...';
-    } else if (mode === 'updated') {
-      liveIndicator.classList.add('updated');
-      liveText.textContent = text || 'Atualizado';
-      liveTimer = setTimeout(() => {
-        liveIndicator.classList.remove('updated');
-        liveText.textContent = 'Live';
-      }, 1800);
-    } else if (mode === 'warn') {
-      liveIndicator.classList.add('warn');
-      liveText.textContent = text || 'Aviso';
-    } else {
-      liveText.textContent = 'Live';
-    }
   }
 
   function scopeThumbSvg(svg) {
@@ -156,15 +125,23 @@
       elViewport.scrollTop = Math.max(0, relY * elViewport.scrollHeight - vy);
     }
 
-    btnFitPage.classList.toggle('active', state.zoomMode === 'fit-page');
-
     if (state.zoomMode === 'fit-page') {
-      btnZoomMenu.textContent = 'Página ▾';
+      zoomValue.textContent = 'Ajustar';
     } else if (state.zoomMode === 'fit-width') {
-      btnZoomMenu.textContent = 'Largura ▾';
+      zoomValue.textContent = 'Largura';
     } else {
-      btnZoomMenu.textContent = `${Math.round(state.zoom * 100)}% ▾`;
+      zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
     }
+
+    const menuItems = zoomMenu.querySelectorAll('button[data-zoom]');
+    menuItems.forEach((item) => {
+      const z = item.dataset.zoom;
+      const isSelected =
+        (state.zoomMode === 'fit-page' && z === 'fit-page') ||
+        (state.zoomMode === 'fit-width' && z === 'fit-width') ||
+        (state.zoomMode === 'manual' && Math.abs(parseFloat(z) - state.zoom) < 0.01);
+      item.classList.toggle('selected', isSelected);
+    });
   }
 
   function updateNotesDrawer() {
@@ -190,8 +167,6 @@
     slideInput.value = total > 0 ? String(state.current + 1) : '0';
     btnPrev.disabled = total === 0 || state.current <= 0;
     btnNext.disabled = total === 0 || state.current >= total - 1;
-    btnModeSingle.classList.toggle('active', state.viewMode === 'single');
-    btnModeScroll.classList.toggle('active', state.viewMode === 'scroll');
 
     const thumbs = elSidebar.querySelectorAll('.thumb');
     thumbs.forEach((t, idx) => {
@@ -272,181 +247,94 @@
     setTimeout(() => el.classList.remove('just-updated'), 1600);
   }
 
-  function formatSlideBadge(slide, idx, total) {
-    return slide.hidden ? `Slide ${idx + 1} / ${total} · Oculto` : `Slide ${idx + 1} / ${total}`;
-  }
-
   function renderStage({ preserveScroll = false, prevSlides = [], changedIndices = new Set() } = {}) {
     const prevTop = elViewport.scrollTop;
     const prevLeft = elViewport.scrollLeft;
 
     if (state.slides.length === 0) {
-      if (scrollObserver) {
-        scrollObserver.disconnect();
-        scrollObserver = null;
-      }
       elStage.innerHTML = '';
       updateControls();
       return;
     }
 
-    // In-place fast update for single mode when card already exists
-    if (preserveScroll && state.viewMode === 'single') {
+    const curSlide = state.slides[state.current];
+
+    if (preserveScroll) {
       const existingCard = elStage.querySelector('.slide-card');
-      const curSlide = state.slides[state.current];
       if (existingCard && curSlide) {
         if (changedIndices.has(state.current) || !prevSlides[state.current] || prevSlides[state.current].svg !== curSlide.svg) {
           existingCard.innerHTML = curSlide.svg;
           flashUpdated(existingCard);
         }
-        const singleBadge = elStage.querySelector('.slide-badge');
-        if (singleBadge) singleBadge.textContent = formatSlideBadge(curSlide, state.current, state.slides.length);
-        applyZoomToCards();
-        elViewport.scrollTop = prevTop;
-        elViewport.scrollLeft = prevLeft;
-        updateControls();
-        return;
-      }
-    }
-
-    // In-place fast update for scroll mode when slide count is unchanged
-    if (preserveScroll && state.viewMode === 'scroll') {
-      const wraps = elStage.querySelectorAll('.slide-wrap');
-      if (wraps.length === state.slides.length) {
-        state.slides.forEach((slide, idx) => {
-          const wrap = wraps[idx];
-          const card = wrap.querySelector('.slide-card');
-          const badge = wrap.querySelector('.slide-badge');
-          if (badge) badge.textContent = formatSlideBadge(slide, idx, state.slides.length);
-          if (card && (changedIndices.has(idx) || !prevSlides[idx] || prevSlides[idx].svg !== slide.svg)) {
-            card.innerHTML = slide.svg;
-            flashUpdated(card);
-          }
-        });
-        applyZoomToCards();
-        elViewport.scrollTop = prevTop;
-        elViewport.scrollLeft = prevLeft;
-        updateControls();
-        return;
-      }
-    }
-
-    if (scrollObserver) {
-      scrollObserver.disconnect();
-      scrollObserver = null;
-    }
-
-    elStage.innerHTML = '';
-    elStage.classList.toggle('scroll-mode', state.viewMode === 'scroll');
-
-    if (state.viewMode === 'single') {
-      const wrap = document.createElement('div');
-      wrap.className = 'slide-wrap';
-      const curSlide = state.slides[state.current];
-
-      const card = document.createElement('div');
-      card.className = 'slide-card';
-      card.innerHTML = curSlide.svg;
-
-      wrap.appendChild(card);
-      if (curSlide.hidden) {
-        const badge = document.createElement('div');
-        badge.className = 'slide-badge';
-        badge.textContent = 'Slide oculto';
-        wrap.appendChild(badge);
-      }
-      elStage.appendChild(wrap);
-      applyZoomToCards();
-      elViewport.scrollTop = preserveScroll ? prevTop : 0;
-      elViewport.scrollLeft = preserveScroll ? prevLeft : 0;
-    } else {
-      const wraps = [];
-      state.slides.forEach((slide, idx) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'slide-wrap';
-        wrap.dataset.index = String(idx);
-
-        const card = document.createElement('div');
-        card.className = 'slide-card';
-        card.innerHTML = slide.svg;
-
-        const badge = document.createElement('div');
-        badge.className = 'slide-badge';
-        badge.textContent = formatSlideBadge(slide, idx, state.slides.length);
-
-        wrap.appendChild(card);
-        wrap.appendChild(badge);
-        elStage.appendChild(wrap);
-        wraps.push(wrap);
-      });
-
-      applyZoomToCards();
-
-      scrollObserver = new IntersectionObserver(
-        (entries) => {
-          let best = null;
-          for (const e of entries) {
-            if (e.isIntersecting && (!best || e.intersectionRatio > best.intersectionRatio)) {
-              best = e;
-            }
-          }
-          if (best) {
-            const idx = parseInt(best.target.dataset.index, 10);
-            if (!Number.isNaN(idx) && idx !== state.current) {
-              state.current = idx;
-              updateControls();
-            }
-          }
-        },
-        { root: elViewport, threshold: [0.35, 0.6] }
-      );
-
-      wraps.forEach((w) => scrollObserver.observe(w));
-
-      if (preserveScroll) {
-        elViewport.scrollTop = prevTop;
-        elViewport.scrollLeft = prevLeft;
-      } else {
-        const target = wraps[state.current];
-        if (target) target.scrollIntoView({ block: 'start' });
-      }
-    }
-
-    updateControls();
-  }
-
-  function goToSlide(idx) {
-    if (state.slides.length === 0) return;
-    const clamped = Math.max(0, Math.min(state.slides.length - 1, idx));
-    state.current = clamped;
-
-    if (state.viewMode === 'single') {
-      const curSlide = state.slides[state.current];
-      const card = elStage.querySelector('.slide-card');
-      if (card) {
-        card.innerHTML = curSlide.svg;
         let badge = elStage.querySelector('.slide-badge');
         if (curSlide.hidden) {
           if (!badge) {
             badge = document.createElement('div');
             badge.className = 'slide-badge';
-            card.parentElement.appendChild(badge);
+            existingCard.parentElement.appendChild(badge);
           }
           badge.textContent = 'Slide oculto';
         } else if (badge) {
           badge.remove();
         }
         applyZoomToCards();
-      } else {
-        renderStage();
-      }
-      elViewport.scrollTop = 0;
-    } else {
-      const wrap = elStage.querySelector(`.slide-wrap[data-index="${clamped}"]`);
-      if (wrap) {
-        wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        elViewport.scrollTop = prevTop;
+        elViewport.scrollLeft = prevLeft;
+        updateControls();
+        return;
       }
     }
+
+    elStage.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'slide-wrap';
+
+    const card = document.createElement('div');
+    card.className = 'slide-card';
+    card.innerHTML = curSlide.svg;
+
+    wrap.appendChild(card);
+    if (curSlide.hidden) {
+      const badge = document.createElement('div');
+      badge.className = 'slide-badge';
+      badge.textContent = 'Slide oculto';
+      wrap.appendChild(badge);
+    }
+    elStage.appendChild(wrap);
+
+    applyZoomToCards();
+    elViewport.scrollTop = preserveScroll ? prevTop : 0;
+    elViewport.scrollLeft = preserveScroll ? prevLeft : 0;
+    updateControls();
+  }
+
+  function goToSlide(idx) {
+    if (state.slides.length === 0) return;
+    const clamped = Math.max(0, Math.min(state.slides.length - 1, idx));
+    if (clamped === state.current && elStage.querySelector('.slide-card')) return;
+    state.current = clamped;
+
+    const curSlide = state.slides[state.current];
+    const card = elStage.querySelector('.slide-card');
+    if (card) {
+      card.innerHTML = curSlide.svg;
+      let badge = elStage.querySelector('.slide-badge');
+      if (curSlide.hidden) {
+        if (!badge) {
+          badge = document.createElement('div');
+          badge.className = 'slide-badge';
+          card.parentElement.appendChild(badge);
+        }
+        badge.textContent = 'Slide oculto';
+      } else if (badge) {
+        badge.remove();
+      }
+      applyZoomToCards();
+    } else {
+      renderStage();
+    }
+    elViewport.scrollTop = 0;
+    elViewport.scrollLeft = 0;
     updateControls();
   }
 
@@ -471,11 +359,13 @@
 
   function closeZoomMenu() {
     zoomMenu.classList.add('hidden');
+    btnZoomMenu.classList.remove('open');
   }
 
   btnZoomMenu.addEventListener('click', (e) => {
     e.stopPropagation();
-    zoomMenu.classList.toggle('hidden');
+    const isHidden = zoomMenu.classList.toggle('hidden');
+    btnZoomMenu.classList.toggle('open', !isHidden);
   });
 
   zoomMenu.addEventListener('click', (e) => {
@@ -525,26 +415,6 @@
     else updateControls();
   });
 
-  btnModeSingle.addEventListener('click', () => {
-    if (state.viewMode !== 'single') {
-      state.viewMode = 'single';
-      renderStage();
-    }
-  });
-
-  btnModeScroll.addEventListener('click', () => {
-    if (state.viewMode !== 'scroll') {
-      state.viewMode = 'scroll';
-      renderStage();
-    }
-  });
-
-  btnFitPage.addEventListener('click', () => {
-    state.zoomMode = 'fit-page';
-    state.zoom = 1.0;
-    applyZoomToCards();
-  });
-
   btnZoomOut.addEventListener('click', () => adjustManualZoom(-0.15));
   btnZoomIn.addEventListener('click', () => adjustManualZoom(0.15));
 
@@ -567,13 +437,30 @@
     }
   });
 
-  // Ctrl+Wheel zoom centered around pointer
+  // Ctrl+Wheel zooms around pointer; plain vertical wheel switches 1 slide at a time (or pans when zoomed past boundary)
   elViewport.addEventListener(
     'wheel',
     (e) => {
       if (e.ctrlKey) {
         e.preventDefault();
         adjustManualZoom(e.deltaY < 0 ? 0.12 : -0.12, { x: e.clientX, y: e.clientY });
+        return;
+      }
+
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX) && Math.abs(e.deltaY) > 4) {
+        const overflowsY = elViewport.scrollHeight > elViewport.clientHeight + 2;
+        const atTop = elViewport.scrollTop <= 2;
+        const atBottom = elViewport.scrollTop + elViewport.clientHeight >= elViewport.scrollHeight - 2;
+        const goingNext = e.deltaY > 0;
+
+        if (!overflowsY || (goingNext && atBottom) || (!goingNext && atTop)) {
+          e.preventDefault();
+          const now = Date.now();
+          if (now >= wheelLockUntil) {
+            wheelLockUntil = now + 240;
+            goToSlide(state.current + (goingNext ? 1 : -1));
+          }
+        }
       }
     },
     { passive: false }
@@ -609,7 +496,6 @@
   window.addEventListener('keydown', (e) => {
     if (document.activeElement === slideInput) return;
     if (e.code === 'Space' && !spaceDown && !e.ctrlKey && !e.metaKey) {
-      // Allow Space to pan if overflowing horizontally/vertically, else advance slide
       const canScroll =
         elViewport.scrollWidth > elViewport.clientWidth + 4 ||
         elViewport.scrollHeight > elViewport.clientHeight + 4;
@@ -620,16 +506,13 @@
         return;
       }
     }
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
-      if (state.viewMode === 'single') {
-        e.preventDefault();
-        goToSlide(state.current + 1);
-      }
-    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-      if (state.viewMode === 'single') {
-        e.preventDefault();
-        goToSlide(state.current - 1);
-      }
+    const overflowsY = elViewport.scrollHeight > elViewport.clientHeight + 2;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || (e.key === 'ArrowDown' && !overflowsY)) {
+      e.preventDefault();
+      goToSlide(state.current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === 'ArrowUp' && !overflowsY)) {
+      e.preventDefault();
+      goToSlide(state.current - 1);
     } else if (e.key === 'Home') {
       e.preventDefault();
       goToSlide(0);
@@ -683,10 +566,7 @@
 
     if (msg.type === 'loading') {
       showLoading(msg.message);
-    } else if (msg.type === 'liveStatus') {
-      setLivePill(msg.state, msg.text);
     } else if (msg.type === 'error') {
-      setLivePill('warn', 'Erro');
       showError(msg.message);
     } else if (msg.type === 'slides') {
       if (typeof msg.fontCss === 'string' && msg.fontCss !== state.lastFontCss && elFonts) {
@@ -709,7 +589,6 @@
         state.heightPt = msg.heightPt;
         state.aspectRatio = msg.widthPt / msg.heightPt;
       }
-      state.elapsedMs = typeof msg.elapsedMs === 'number' ? msg.elapsedMs : null;
       if (state.current >= state.slides.length) {
         state.current = Math.max(0, state.slides.length - 1);
       }
@@ -721,12 +600,6 @@
         prevSlides,
         changedIndices,
       });
-
-      if (msg.isLiveUpdate) {
-        setLivePill('updated', 'Atualizado');
-      } else {
-        setLivePill('watching');
-      }
     }
   });
 

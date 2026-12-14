@@ -53,18 +53,11 @@ class PptxNativeViewerProvider {
     let reloadTimer = null;
     let activeGeneration = 0;
 
-    const postLiveStatus = (state, text = '') => {
-      if (!disposed) {
-        webview.postMessage({ type: 'liveStatus', state, text });
-      }
-    };
-
     const attemptRender = (gen, attempt, force, isLiveUpdate) => {
       if (disposed || gen !== activeGeneration) return;
 
-      const scheduleRetry = (err) => {
+      const scheduleRetry = () => {
         if (attempt < RETRY_DELAYS_MS.length) {
-          if (hasRenderedOnce) postLiveStatus('syncing', 'A sincronizar...');
           retryTimer = setTimeout(
             () => attemptRender(gen, attempt + 1, force, isLiveUpdate),
             RETRY_DELAYS_MS[attempt]
@@ -94,7 +87,6 @@ class PptxNativeViewerProvider {
 
         const bufHash = crypto.createHash('sha1').update(buf).digest('hex');
         if (!force && hasRenderedOnce && bufHash === lastBufferHash) {
-          postLiveStatus('watching', '');
           return;
         }
 
@@ -113,7 +105,6 @@ class PptxNativeViewerProvider {
           fileName: path.basename(fsPath),
           widthPt: result.widthPt,
           heightPt: result.heightPt,
-          elapsedMs: result.elapsedMs,
           fontCss: combinedFontCss,
           slides: result.slides,
           isLiveUpdate,
@@ -127,13 +118,11 @@ class PptxNativeViewerProvider {
             err.code === 'ENOENT' ||
             /EOCD|truncada|invalid zip|Unexpected end/i.test(msg));
 
-        if (isTransient && scheduleRetry(err)) {
+        if (isTransient && scheduleRetry()) {
           return;
         }
 
         if (hasRenderedOnce && isLiveUpdate) {
-          // Keep existing valid slides visible while signaling non-fatal sync warning
-          postLiveStatus('warn', 'Erro temporário ao reler o ficheiro');
           return;
         }
 
@@ -272,44 +261,35 @@ class PptxNativeViewerProvider {
     </div>
 
     <div class="group group-center">
-      <div class="segmented" role="group" aria-label="Modo de visualização">
-        <button id="btnModeSingle" class="active" title="Ver um slide de cada vez">Slide</button>
-        <button id="btnModeScroll" title="Ver todos os slides em scroll contínuo">Scroll</button>
-      </div>
-      <span class="sep"></span>
-      <div class="zoom-pill">
+      <div class="zoom-control">
         <button id="btnZoomOut" class="icon-btn ghost-btn" title="Reduzir zoom (− / Ctrl+roda)" aria-label="Reduzir zoom">
           <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/></svg>
         </button>
         <div class="zoom-menu-wrap">
-          <button id="btnZoomMenu" class="ghost-btn zoom-label" title="Escolher nível de zoom">Página ▾</button>
+          <button id="btnZoomMenu" class="ghost-btn zoom-trigger" title="Escolher nível de zoom">
+            <span id="zoomValue">Ajustar</span>
+            <svg class="chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>
+          </button>
           <div id="zoomMenu" class="zoom-menu hidden">
-            <button data-zoom="fit-page">Ajustar página</button>
-            <button data-zoom="fit-width">Ajustar à largura</button>
+            <button data-zoom="fit-page"><span>Ajustar à página</span><kbd>0</kbd></button>
+            <button data-zoom="fit-width"><span>Ajustar à largura</span><kbd>W</kbd></button>
             <div class="menu-sep"></div>
-            <button data-zoom="0.5">50%</button>
-            <button data-zoom="0.75">75%</button>
-            <button data-zoom="1">100%</button>
-            <button data-zoom="1.25">125%</button>
-            <button data-zoom="1.5">150%</button>
-            <button data-zoom="2">200%</button>
-            <button data-zoom="3">300%</button>
+            <button data-zoom="0.5"><span>50%</span></button>
+            <button data-zoom="0.75"><span>75%</span></button>
+            <button data-zoom="1"><span>100%</span></button>
+            <button data-zoom="1.25"><span>125%</span></button>
+            <button data-zoom="1.5"><span>150%</span></button>
+            <button data-zoom="2"><span>200%</span></button>
+            <button data-zoom="3"><span>300%</span></button>
           </div>
         </div>
         <button id="btnZoomIn" class="icon-btn ghost-btn" title="Aumentar zoom (+ / Ctrl+roda)" aria-label="Aumentar zoom">
           <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/><line x1="8" y1="3.5" x2="8" y2="12.5"/></svg>
         </button>
       </div>
-      <button id="btnFitPage" class="icon-btn ghost-btn active" title="Ajustar à página (0 / F)" aria-label="Ajustar à página">
-        <svg viewBox="0 0 16 16" width="14.5" height="14.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5 2.5 2.5 2.5 2.5 5.5"/><polyline points="10.5 2.5 13.5 2.5 13.5 5.5"/><polyline points="5.5 13.5 2.5 13.5 2.5 10.5"/><polyline points="10.5 13.5 13.5 13.5 13.5 10.5"/><rect x="5.2" y="5.5" width="5.6" height="5" rx="0.8"/></svg>
-      </button>
     </div>
 
     <div class="group group-right">
-      <div id="liveIndicator" class="live-pill" title="Atualização automática em tempo real ativa">
-        <span class="live-dot"></span>
-        <span id="liveText">Live</span>
-      </div>
       <button id="btnNotes" class="ghost-btn" title="Notas do orador (N)">
         <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="8.7" x2="11" y2="8.7"/><line x1="5" y1="11.3" x2="8.5" y2="11.3"/></svg>
         <span>Notas</span>
