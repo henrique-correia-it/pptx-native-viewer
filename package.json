@@ -2,7 +2,7 @@
   "name": "pptx-native-viewer",
   "displayName": "PowerPoint Native Viewer",
   "description": "Open PowerPoint (.pptx) files right inside VS Code: sharp vector slides, live updates as you edit, native charts, speaker notes and thumbnails. No Office required.",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "publisher": "henrique-correia-it",
   "icon": "media/icon.png",
   "galleryBanner": {

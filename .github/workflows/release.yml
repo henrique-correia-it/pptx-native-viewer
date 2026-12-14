@@ -3,7 +3,8 @@ name: Release
 # Every push to main: test, package, attach the .vsix to a GitHub Release and publish to the VS Code
 # Marketplace via Trusted Publishing (OIDC, no stored token: policy "Release workflow" in the Marketplace
 # publisher's "Trusted Publishing" tab). VS Code then updates installed copies on its own.
-# Version = MAJOR.MINOR from package.json + the workflow run number (2.2.17, 2.2.18, ...).
+# Version: MAJOR.MINOR from package.json; patch = next free one after the existing vMAJOR.MINOR.* tags
+# (never below package.json's own patch). Bump package.json to 3.1.0 and the next push ships 3.1.0.
 on:
   push:
     branches: [main]
@@ -21,9 +22,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -32,9 +33,14 @@ jobs:
 
       - name: Set version
         run: |
-          BASE=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
-          VERSION="$BASE.${{ github.run_number }}"
-          npm version "$VERSION" --no-git-tag-version
+          git fetch --tags --force --quiet
+          PKG=$(node -p "require('./package.json').version")
+          BASE="${PKG%.*}"
+          PATCH="${PKG##*.}"
+          LAST=$(git tag -l "v$BASE.*" | sed "s/^v$BASE\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
+          if [ -n "$LAST" ] && [ $((LAST + 1)) -gt "$PATCH" ]; then PATCH=$((LAST + 1)); fi
+          VERSION="$BASE.$PATCH"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Package
