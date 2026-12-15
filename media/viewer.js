@@ -291,8 +291,8 @@
     slideTotal.textContent = String(total);
     slideInput.max = String(Math.max(1, total));
     slideInput.value = total > 0 ? String(state.current + 1) : '0';
-    // The box grows with the page count so "128 | 240" never looks cramped
-    slideInput.style.width = `${Math.max(2, String(total).length) + 1.2}ch`;
+    // The field fits the widest page number exactly, so "1 / 8" and "128 / 240" both look balanced
+    slideInput.style.width = `calc(${Math.max(1, String(total).length)}ch + 18px)`;
     btnPrev.disabled = total === 0 || state.current <= 0;
     btnNext.disabled = total === 0 || state.current >= total - 1;
 

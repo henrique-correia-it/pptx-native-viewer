@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.2
+
+- **Cleaner page selector**: the current slide sits in a small, clearly editable box (`‹ [ 2 ] / 8 ›`) that fits the page count exactly, with even spacing and a proper focus ring. Click it, type a number and press Enter to jump.
+
 ## 3.1.1
 
 - **Charts show every category label when there is room.** Column and line charts used to skip every other label (e.g. showing Norte, Lisboa, Algarve but not Centro, Alentejo) because label widths were overestimated.
