@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1
+
+- **Charts show every category label when there is room.** Column and line charts used to skip every other label (e.g. showing Norte, Lisboa, Algarve but not Centro, Alentejo) because label widths were overestimated.
+
 ## 3.1.0
 
 ### Speaks your language
