@@ -668,7 +668,7 @@
 
   // ---------- Slide show (full screen) ----------
 
-  const show = { active: false, index: 0, ended: false, curtain: null, typed: '', idleTimer: null, wheelLock: 0, fullscreenApi: false };
+  const show = { active: false, index: 0, ended: false, curtain: null, typed: '', idleTimer: null, wheelLock: 0, checkTimer: null };
 
   function nextVisible(from, dir) {
     for (let i = from; i >= 0 && i < state.slides.length; i += dir) {
@@ -737,20 +737,20 @@
     elPresenter.focus();
     wakeCursor();
     if (wasActive) return;
-    // Real full screen where the host allows it; otherwise VS Code goes full screen (Zen Mode) for us
-    try {
-      if (elPresenter.requestFullscreen && !document.fullscreenElement) {
-        elPresenter
-          .requestFullscreen()
-          .then(() => {
-            show.fullscreenApi = true;
-          })
-          .catch(() => {});
-      }
-    } catch {
-      // not allowed inside this webview
-    }
-    vscode.postMessage({ type: 'presentation', active: true });
+    // The extension puts VS Code itself in full screen (webviews cannot use the Fullscreen API): tell it
+    // whether the window already fills the screen, then check again once the window has settled
+    vscode.postMessage({ type: 'presentation', active: true, windowFullScreen: windowFillsScreen() });
+    clearTimeout(show.checkTimer);
+    show.checkTimer = setTimeout(() => {
+      if (show.active) vscode.postMessage({ type: 'presentationCheck', windowFullScreen: windowFillsScreen() });
+    }, 1500);
+  }
+
+  /** True when the VS Code window covers the whole screen (outer size is the top-level window's size). */
+  function windowFillsScreen() {
+    const sw = window.screen.width;
+    const sh = window.screen.height;
+    return window.outerWidth >= sw - 2 && window.outerHeight >= sh - 2;
   }
 
   function endShow(notifyHost = true) {
@@ -762,8 +762,7 @@
     elPresenter.classList.remove('idle');
     document.body.classList.remove('presenting');
     elPresStage.innerHTML = '';
-    if (show.fullscreenApi && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    show.fullscreenApi = false;
+    clearTimeout(show.checkTimer);
     if (notifyHost) vscode.postMessage({ type: 'presentation', active: false });
     // Like PowerPoint: the editor comes back on the slide the show ended on
     const target = Math.min(show.index, state.slides.length - 1);
@@ -881,12 +880,6 @@
     { passive: false }
   );
   elPresenter.addEventListener('mousemove', wakeCursor);
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && show.fullscreenApi && show.active) {
-      show.fullscreenApi = false;
-      endShow();
-    }
-  });
   new ResizeObserver(layoutShow).observe(elPresenter);
 
   window.addEventListener('keydown', (e) => {

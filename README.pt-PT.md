@@ -83,7 +83,7 @@ O botão **Abrir no PowerPoint** (também na barra do editor e no menu de contex
 | Ecrã preto / branco | `B` ou `.` / `W` ou `,` |
 | Terminar a apresentação | `Esc` |
 
-Durante a apresentação, o VS Code passa a ecrã inteiro através do Modo Zen, sem separadores nem centragem. As suas definições do Modo Zen são repostas tal como estavam quando a apresentação termina. Os slides ocultos são saltados, como no PowerPoint.
+Durante a apresentação, a janela do VS Code passa a ecrã inteiro e o Modo Zen esconde os separadores e todas as barras. Tudo é desfeito quando a apresentação termina, e as suas definições do Modo Zen são repostas tal como estavam. Os slides ocultos são saltados, como no PowerPoint.
 
 ## Definições
 

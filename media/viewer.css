@@ -472,12 +472,43 @@ button:disabled {
   flex: 0 0 132px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--side-bg);
   border-top: 1px solid var(--border);
+  transition: flex-basis 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, visibility 0s;
 }
 
+.notes-drawer > * {
+  flex-shrink: 0;
+}
+
+.notes-drawer .notes-body {
+  flex: 1 0 auto;
+  height: 106px;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Slides open/closed (the slide above resizes along with it) instead of popping in and out */
 .notes-drawer.collapsed {
-  display: none;
+  flex-basis: 0;
+  border-top-color: transparent;
+  visibility: hidden;
+  transition: flex-basis 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, visibility 0s linear 0.24s;
+}
+
+.notes-drawer.collapsed .notes-body {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes-drawer,
+  .notes-drawer.collapsed,
+  .notes-drawer .notes-body {
+    transition: none;
+  }
 }
 
 .notes-header {
@@ -712,13 +743,29 @@ button:disabled {
 
 /* ---------- Slide show ---------- */
 button.present-btn {
-  color: var(--btn-active-fg);
-  background: var(--btn-active-bg);
+  gap: 7px;
 }
 
-button.present-btn:hover:not(:disabled) {
-  color: var(--btn-active-fg);
-  background: var(--vscode-button-hoverBackground, #1177bb);
+.present-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  background: #c43e1c;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.present-icon svg {
+  margin-left: 1.5px;
+}
+
+button.present-btn:hover:not(:disabled) .present-icon {
+  background: #d24726;
+  transform: scale(1.08);
 }
 
 .presenter {

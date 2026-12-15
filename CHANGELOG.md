@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.1
+
+- **The slide show is now truly full screen.** The VS Code window itself switches to full screen (and back when the show ends) instead of relying on Zen Mode, which left the window in its normal size on some setups. Zen Mode is still used to hide tabs and bars.
+- **Diffs show both versions.** In a git diff (Source Control, timeline, …) the left side now shows the older version of the presentation instead of the current file twice. Any file that is not on the local disk is read through VS Code.
+- **Smoother speaker notes**: the notes drawer slides open and closed, and the slide resizes along with it.
+- **A cleaner Present button** with a PowerPoint-style play icon, in line with the other toolbar buttons.
+
 ## 3.2.0
 
 ### Full-screen slide show

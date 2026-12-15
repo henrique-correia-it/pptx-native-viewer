@@ -117,7 +117,7 @@ class RenderPool {
         local = new DocumentRenderer();
         this.localDocs.set(docId, local);
       }
-      return local.renderFile({ fsPath: req.fsPath, force: req.force, resetDelivery: req.resetDelivery });
+      return local.renderFile({ fsPath: req.fsPath, bytes: req.bytes, force: req.force, resetDelivery: req.resetDelivery });
     }
     const id = ++this.seq;
     // A (re)started worker knows nothing about what this document's webview already holds
@@ -165,12 +165,15 @@ const renderPool = new RenderPool();
 const openPanels = new Set();
 
 /**
- * Full-screen slide show: VS Code webviews cannot use the browser Fullscreen API, so the window itself goes
- * full screen through Zen Mode, with tabs, centring and every bar hidden. The user's Zen Mode settings are
- * changed only for the duration of the show and restored afterwards (also after a crash, on next start).
+ * Full-screen slide show. VS Code webviews cannot use the browser Fullscreen API, so:
+ *  - the window itself is switched to full screen (View: Toggle Full Screen) when the webview reports it is
+ *    not already, and switched back afterwards; the webview re-checks once the window has settled;
+ *  - Zen Mode hides tabs, centring and every bar (its own full-screen switch is turned off: we handle that).
+ * The user's Zen Mode settings are changed only for the duration of the show and restored afterwards
+ * (also after a crash, on next start).
  */
 const ZEN_OVERRIDES = [
-  ['fullScreen', true],
+  ['fullScreen', false],
   ['centerLayout', false],
   ['showTabs', 'none'],
   ['hideTabs', true],
@@ -184,6 +187,7 @@ class FullScreenShow {
     this.context = null;
     this.active = false;
     this.maximized = false;
+    this.windowToggled = false;
     this.busy = Promise.resolve();
   }
 
@@ -193,8 +197,22 @@ class FullScreenShow {
     if (pending) this.busy = this.busy.then(() => this._restore(pending));
   }
 
-  enter() {
-    this.busy = this.busy.then(() => this._enter()).catch(() => {});
+  /** @param {boolean} windowFullScreen whether the VS Code window already fills the screen */
+  enter(windowFullScreen) {
+    this.busy = this.busy.then(() => this._enter(windowFullScreen)).catch(() => {});
+    return this.busy;
+  }
+
+  /** Second look from the webview once the layout settled: make sure the window really is full screen. */
+  verify(windowFullScreen) {
+    this.busy = this.busy
+      .then(async () => {
+        if (this.active && !windowFullScreen && !this.windowToggled) {
+          await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+          this.windowToggled = true;
+        }
+      })
+      .catch(() => {});
     return this.busy;
   }
 
@@ -203,9 +221,10 @@ class FullScreenShow {
     return this.busy;
   }
 
-  async _enter() {
+  async _enter(windowFullScreen) {
     if (this.active) return;
     this.active = true;
+    this.windowToggled = false;
     const zen = vscode.workspace.getConfiguration('zenMode');
     const saved = {};
     for (const [key, value] of ZEN_OVERRIDES) {
@@ -231,11 +250,19 @@ class FullScreenShow {
       }
     }
     await vscode.commands.executeCommand('workbench.action.toggleZenMode');
+    if (!windowFullScreen) {
+      await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+      this.windowToggled = true;
+    }
   }
 
   async _exit() {
     if (!this.active) return;
     this.active = false;
+    if (this.windowToggled) {
+      this.windowToggled = false;
+      await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+    }
     await vscode.commands.executeCommand('workbench.action.toggleZenMode');
     if (this.maximized) {
       this.maximized = false;
@@ -277,6 +304,9 @@ class PptxNativeViewerProvider {
   async resolveCustomEditor(document, webviewPanel) {
     const uri = document.uri;
     const fsPath = uri.fsPath;
+    // Anything but a plain file (e.g. git:/ on the left side of a diff, remote file systems) is read through
+    // VS Code: reading fsPath from disk would show the working copy on both sides of a diff
+    const isLocalFile = uri.scheme === 'file';
     const webview = webviewPanel.webview;
 
     const localFonts = getLocalFontsCached();
@@ -374,7 +404,13 @@ class PptxNativeViewerProvider {
         const progressive = resetDelivery && !opts.isLiveUpdate;
         const result = await renderPool.render(
           docId,
-          { fsPath, force: opts.force || resetDelivery, resetDelivery, progressive },
+          {
+            fsPath,
+            bytes: isLocalFile ? undefined : await vscode.workspace.fs.readFile(uri),
+            force: opts.force || resetDelivery,
+            resetDelivery,
+            progressive,
+          },
           (partial) => {
             if (disposed) return;
             hasRenderedOnce = true;
@@ -419,7 +455,7 @@ class PptxNativeViewerProvider {
     };
 
     const scheduleReload = () => {
-      if (!config().get('autoReload', true) || disposed) return;
+      if (!isLocalFile || !config().get('autoReload', true) || disposed) return;
       if (reloadTimer) clearTimeout(reloadTimer);
       reloadTimer = setTimeout(() => {
         reloadTimer = null;
@@ -439,7 +475,7 @@ class PptxNativeViewerProvider {
     };
 
     const updatePolling = () => {
-      const want = !disposed && webviewPanel.visible && config().get('autoReload', true);
+      const want = isLocalFile && !disposed && webviewPanel.visible && config().get('autoReload', true);
       if (want && !pollTimer) pollTimer = setInterval(checkStat, POLL_INTERVAL_MS);
       else if (!want && pollTimer) {
         clearInterval(pollTimer);
@@ -474,8 +510,10 @@ class PptxNativeViewerProvider {
         const active = !!msg.active;
         if (active === panelEntry.presenting) return;
         panelEntry.presenting = active;
-        if (active) await fullScreen.enter();
+        if (active) await fullScreen.enter(!!msg.windowFullScreen);
         else await fullScreen.exit();
+      } else if (msg.type === 'presentationCheck') {
+        if (panelEntry.presenting) await fullScreen.verify(!!msg.windowFullScreen);
       } else if (msg.type === 'reload') {
         needsReset = true;
         request({ force: true, isLiveUpdate: false });
@@ -487,11 +525,15 @@ class PptxNativeViewerProvider {
     });
 
     const viewStateSub = webviewPanel.onDidChangeViewState(() => {
-      // Switching away from a running slide show ends it (and gives the window back)
+      // Switching away from a running slide show ends it (and gives the window back). Layout changes while
+      // entering full screen can report the panel hidden for an instant: only act if it stays hidden.
       if (panelEntry.presenting && !webviewPanel.visible) {
-        panelEntry.presenting = false;
-        post({ type: 'endShow' });
-        fullScreen.exit();
+        setTimeout(() => {
+          if (disposed || !panelEntry.presenting || webviewPanel.visible) return;
+          panelEntry.presenting = false;
+          post({ type: 'endShow' });
+          fullScreen.exit();
+        }, 400);
       }
       updatePolling();
       if (webviewPanel.visible) checkStat();
@@ -509,14 +551,16 @@ class PptxNativeViewerProvider {
     const dirPath = path.dirname(fsPath);
     const baseName = path.basename(fsPath);
     const pattern = new vscode.RelativePattern(vscode.Uri.file(dirPath), baseName);
-    const watcher = vscode.workspace.createFileSystemWatcher(pattern);
-    const wChange = watcher.onDidChange(scheduleReload);
-    const wCreate = watcher.onDidCreate(scheduleReload);
-    const wDelete = watcher.onDidDelete(scheduleReload);
+    const noop = { dispose() {} };
+    const watcher = isLocalFile ? vscode.workspace.createFileSystemWatcher(pattern) : noop;
+    const wChange = isLocalFile ? watcher.onDidChange(scheduleReload) : noop;
+    const wCreate = isLocalFile ? watcher.onDidCreate(scheduleReload) : noop;
+    const wDelete = isLocalFile ? watcher.onDidDelete(scheduleReload) : noop;
 
     // Fallback directory watcher catches atomic renames & files outside workspace folders
     let fsWatcher = null;
     try {
+      if (!isLocalFile) throw new Error('not a local file');
       fsWatcher = fs.watch(dirPath, { persistent: false }, (_eventType, changedFile) => {
         if (!changedFile) {
           scheduleReload();
@@ -649,7 +693,7 @@ class PptxNativeViewerProvider {
         <div id="langMenu" class="lang-menu hidden" role="listbox"></div>
       </div>
       <button id="btnPresent" class="ghost-btn present-btn" data-i18n-title="presentTip">
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4.6 2.9v10.2c0 .55.6.88 1.06.58l7.8-5.1a.7.7 0 0 0 0-1.16l-7.8-5.1c-.46-.3-1.06.03-1.06.58z"/></svg>
+        <span class="present-icon" aria-hidden="true"><svg viewBox="0 0 10 10" width="7" height="7" fill="currentColor"><path d="M2 1.2v7.6c0 .4.45.65.8.43l5.9-3.8a.5.5 0 0 0 0-.86L2.8.77C2.45.55 2 .8 2 1.2z"/></svg></span>
         <span data-i18n="presentButton"></span>
       </button>
       <button id="btnNotes" class="ghost-btn" data-i18n-title="notesButtonTip">

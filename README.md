@@ -83,7 +83,7 @@ The **Open in PowerPoint** button (also in the editor title bar and in the Explo
 | Black / white screen | `B` or `.` / `W` or `,` |
 | End the show | `Esc` |
 
-VS Code goes full screen through Zen Mode for the duration of the show, with tabs and centring turned off. Your Zen Mode settings are put back exactly as they were when the show ends. Hidden slides are skipped, as in PowerPoint.
+During the show the VS Code window switches to full screen and Zen Mode hides the tabs and every bar; both are undone when the show ends, and your Zen Mode settings are put back exactly as they were. Hidden slides are skipped, as in PowerPoint.
 
 ## Settings
 
