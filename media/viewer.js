@@ -31,6 +31,12 @@
   const btnLang = document.getElementById('btnLang');
   const langMenu = document.getElementById('langMenu');
   const langCurrent = document.getElementById('langCurrent');
+  const btnPresent = document.getElementById('btnPresent');
+  const elPresenter = document.getElementById('presenter');
+  const elPresStage = document.getElementById('presStage');
+  const elPresCurtain = document.getElementById('presCurtain');
+  const elPresEnd = document.getElementById('presEnd');
+  const elPresCount = document.getElementById('presCount');
 
   // ---------- i18n ----------
   const I18N = window.PptxI18n;
@@ -210,13 +216,18 @@
     elOverlay.classList.remove('error');
   }
 
-  function scopeThumbSvg(svg) {
+  /** Prefixes the ids of a slide SVG so several copies (stage, thumbnails, slide show) never share gradients/clips. */
+  function scopeSvg(svg, prefix) {
     return String(svg || '').replace(/\b(id|href|clip-path|marker-start|marker-end|fill|stroke|filter)="([^"]*)"/g, (m, attr, val) => {
-      if (attr === 'id') return `id="th_${val}"`;
-      if (val.startsWith('url(#')) return `${attr}="url(#th_${val.slice(5)}"`;
-      if (attr === 'href' && val.startsWith('#')) return `href="#th_${val.slice(1)}"`;
+      if (attr === 'id') return `id="${prefix}${val}"`;
+      if (val.startsWith('url(#')) return `${attr}="url(#${prefix}${val.slice(5)}"`;
+      if (attr === 'href' && val.startsWith('#')) return `href="#${prefix}${val.slice(1)}"`;
       return m;
     });
+  }
+
+  function scopeThumbSvg(svg) {
+    return scopeSvg(svg, 'th_');
   }
 
   function computeSlideWidthPx() {
@@ -655,7 +666,234 @@
     }
   });
 
+  // ---------- Slide show (full screen) ----------
+
+  const show = { active: false, index: 0, ended: false, curtain: null, typed: '', idleTimer: null, wheelLock: 0, fullscreenApi: false };
+
+  function nextVisible(from, dir) {
+    for (let i = from; i >= 0 && i < state.slides.length; i += dir) {
+      if (!state.slides[i].hidden) return i;
+    }
+    return -1;
+  }
+
+  function layoutShow() {
+    if (!show.active) return;
+    const W = elPresenter.clientWidth;
+    const H = elPresenter.clientHeight;
+    let w = W;
+    let h = W / state.aspectRatio;
+    if (h > H) {
+      h = H;
+      w = H * state.aspectRatio;
+    }
+    elPresStage.style.width = `${Math.round(w)}px`;
+    elPresStage.style.height = `${Math.round(h)}px`;
+  }
+
+  function renderShowSlide() {
+    const total = state.slides.length;
+    const slide = state.slides[show.index];
+    elPresEnd.classList.toggle('hidden', !show.ended);
+    elPresStage.classList.toggle('hidden', show.ended);
+    elPresStage.innerHTML = !show.ended && slide ? scopeSvg(resolveMedia(slide.svg), 'ps_') : '';
+    elPresCount.textContent = `${Math.min(total, show.index + 1)} / ${total}`;
+    layoutShow();
+  }
+
+  function setCurtain(kind) {
+    show.curtain = show.curtain === kind ? null : kind;
+    elPresCurtain.classList.toggle('hidden', !show.curtain);
+    elPresCurtain.classList.toggle('white', show.curtain === 'white');
+  }
+
+  function clearCurtain() {
+    if (!show.curtain) return false;
+    setCurtain(show.curtain);
+    return true;
+  }
+
+  function wakeCursor() {
+    elPresenter.classList.remove('idle');
+    clearTimeout(show.idleTimer);
+    show.idleTimer = setTimeout(() => elPresenter.classList.add('idle'), 2200);
+  }
+
+  function startShow(from) {
+    if (!state.slides.length) return;
+    closeZoomMenu();
+    closeLangMenu();
+    let idx = from === 'beginning' ? nextVisible(0, 1) : state.current;
+    if (idx < 0) idx = 0;
+    const wasActive = show.active;
+    show.active = true;
+    show.index = idx;
+    show.ended = false;
+    show.typed = '';
+    if (show.curtain) setCurtain(show.curtain);
+    elPresenter.classList.remove('hidden');
+    document.body.classList.add('presenting');
+    renderShowSlide();
+    elPresenter.focus();
+    wakeCursor();
+    if (wasActive) return;
+    // Real full screen where the host allows it; otherwise VS Code goes full screen (Zen Mode) for us
+    try {
+      if (elPresenter.requestFullscreen && !document.fullscreenElement) {
+        elPresenter
+          .requestFullscreen()
+          .then(() => {
+            show.fullscreenApi = true;
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // not allowed inside this webview
+    }
+    vscode.postMessage({ type: 'presentation', active: true });
+  }
+
+  function endShow(notifyHost = true) {
+    if (!show.active) return;
+    show.active = false;
+    clearTimeout(show.idleTimer);
+    if (show.curtain) setCurtain(show.curtain);
+    elPresenter.classList.add('hidden');
+    elPresenter.classList.remove('idle');
+    document.body.classList.remove('presenting');
+    elPresStage.innerHTML = '';
+    if (show.fullscreenApi && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    show.fullscreenApi = false;
+    if (notifyHost) vscode.postMessage({ type: 'presentation', active: false });
+    // Like PowerPoint: the editor comes back on the slide the show ended on
+    const target = Math.min(show.index, state.slides.length - 1);
+    if (target >= 0 && target !== state.current) goToSlide(target);
+    elViewport.focus();
+  }
+
+  function showNext() {
+    if (clearCurtain()) return;
+    if (show.ended) {
+      endShow();
+      return;
+    }
+    const j = nextVisible(show.index + 1, 1);
+    if (j < 0) show.ended = true;
+    else show.index = j;
+    renderShowSlide();
+  }
+
+  function showPrev() {
+    if (clearCurtain()) return;
+    if (show.ended) {
+      show.ended = false;
+      renderShowSlide();
+      return;
+    }
+    const j = nextVisible(show.index - 1, -1);
+    if (j >= 0) {
+      show.index = j;
+      renderShowSlide();
+    }
+  }
+
+  function showGoTo(idx) {
+    if (!state.slides.length) return;
+    clearCurtain();
+    show.ended = false;
+    show.index = Math.max(0, Math.min(state.slides.length - 1, idx));
+    renderShowSlide();
+  }
+
+  function handleShowKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    let handled = true;
+    if (/^[0-9]$/.test(k)) {
+      show.typed = (show.typed + k).slice(-4);
+    } else if (k === 'Enter' && show.typed) {
+      showGoTo(parseInt(show.typed, 10) - 1);
+      show.typed = '';
+    } else if (k === 'Escape' || k === 'Esc') {
+      if (show.typed) show.typed = '';
+      else endShow();
+    } else if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'n' || k === 'N') {
+      show.typed = '';
+      showNext();
+    } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace' || k === 'p' || k === 'P') {
+      show.typed = '';
+      showPrev();
+    } else if (k === 'Home') {
+      showGoTo(nextVisible(0, 1));
+    } else if (k === 'End') {
+      const last = nextVisible(state.slides.length - 1, -1);
+      showGoTo(last < 0 ? state.slides.length - 1 : last);
+    } else if (k === 'b' || k === 'B' || k === '.') {
+      setCurtain('black');
+    } else if (k === 'w' || k === 'W' || k === ',') {
+      setCurtain('white');
+    } else {
+      handled = false;
+    }
+    if (handled) e.preventDefault();
+  }
+
+  btnPresent.addEventListener('click', () => startShow('current'));
+  document.getElementById('presPrev').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showPrev();
+  });
+  document.getElementById('presNext').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showNext();
+  });
+  document.getElementById('presExit').addEventListener('click', (e) => {
+    e.stopPropagation();
+    endShow();
+  });
+  document.getElementById('presBar').addEventListener('mousedown', (e) => e.stopPropagation());
+  elPresenter.addEventListener('mousedown', (e) => {
+    if (e.button === 0) {
+      // Links on the slide open as usual; anywhere else advances, like PowerPoint
+      const link = e.target.closest('a.pptx-link[data-href]');
+      if (link) {
+        const url = link.getAttribute('data-href');
+        if (url) vscode.postMessage({ type: 'openUrl', url });
+        return;
+      }
+      showNext();
+    }
+  });
+  elPresenter.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    showPrev();
+  });
+  elPresenter.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now < show.wheelLock || Math.abs(e.deltaY) < 4) return;
+      show.wheelLock = now + 350;
+      if (e.deltaY > 0) showNext();
+      else showPrev();
+    },
+    { passive: false }
+  );
+  elPresenter.addEventListener('mousemove', wakeCursor);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && show.fullscreenApi && show.active) {
+      show.fullscreenApi = false;
+      endShow();
+    }
+  });
+  new ResizeObserver(layoutShow).observe(elPresenter);
+
   window.addEventListener('keydown', (e) => {
+    if (show.active) {
+      handleShowKey(e);
+      return;
+    }
     if (document.activeElement === slideInput) return;
     // Leave Ctrl/Cmd/Alt shortcuts to VS Code (Ctrl+N, Ctrl+B, Ctrl+F, Ctrl+0, ...)
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -729,6 +967,10 @@
       i18n.setting = msg.setting || 'auto';
       i18n.lang = msg.lang || I18N.resolve(i18n.setting, i18n.vscodeLang);
       applyI18n();
+    } else if (msg.type === 'startShow') {
+      startShow(msg.from === 'beginning' ? 'beginning' : 'current');
+    } else if (msg.type === 'endShow') {
+      endShow(false);
     } else if (msg.type === 'error') {
       showError(msg.message);
     } else if (msg.type === 'slides') {
@@ -786,6 +1028,11 @@
       goToSlide(jumpTo);
       const card = elStage.querySelector('.slide-card');
       if (card) flashUpdated(card);
+    }
+    if (show.active) {
+      // Live edits show up in the running slide show too
+      if (show.index >= state.slides.length) show.index = Math.max(0, state.slides.length - 1);
+      if (!show.ended) renderShowSlide();
     }
     releaseUnusedMedia(msg.mediaInUse);
   }

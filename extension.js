@@ -160,6 +160,109 @@ class RenderPool {
 }
 
 const renderPool = new RenderPool();
+
+/** Every open viewer, so the slide show commands can reach the one in the active tab. */
+const openPanels = new Set();
+
+/**
+ * Full-screen slide show: VS Code webviews cannot use the browser Fullscreen API, so the window itself goes
+ * full screen through Zen Mode, with tabs, centring and every bar hidden. The user's Zen Mode settings are
+ * changed only for the duration of the show and restored afterwards (also after a crash, on next start).
+ */
+const ZEN_OVERRIDES = [
+  ['fullScreen', true],
+  ['centerLayout', false],
+  ['showTabs', 'none'],
+  ['hideTabs', true],
+  ['hideStatusBar', true],
+  ['hideActivityBar', true],
+  ['hideLineNumbers', true],
+];
+
+class FullScreenShow {
+  constructor() {
+    this.context = null;
+    this.active = false;
+    this.maximized = false;
+    this.busy = Promise.resolve();
+  }
+
+  init(context) {
+    this.context = context;
+    const pending = context.globalState.get('pptxNativeViewer.zenRestore');
+    if (pending) this.busy = this.busy.then(() => this._restore(pending));
+  }
+
+  enter() {
+    this.busy = this.busy.then(() => this._enter()).catch(() => {});
+    return this.busy;
+  }
+
+  exit() {
+    this.busy = this.busy.then(() => this._exit()).catch(() => {});
+    return this.busy;
+  }
+
+  async _enter() {
+    if (this.active) return;
+    this.active = true;
+    const zen = vscode.workspace.getConfiguration('zenMode');
+    const saved = {};
+    for (const [key, value] of ZEN_OVERRIDES) {
+      const info = zen.inspect(key);
+      if (!info || info.defaultValue === undefined) continue; // setting unknown to this VS Code version
+      saved[key] = info.globalValue === undefined ? null : info.globalValue;
+      if (info.globalValue !== value) {
+        try {
+          await zen.update(key, value, vscode.ConfigurationTarget.Global);
+        } catch {
+          // read-only settings: Zen Mode still hides most of the window
+        }
+      }
+    }
+    if (this.context) await this.context.globalState.update('pptxNativeViewer.zenRestore', saved);
+    this.maximized = false;
+    if (vscode.window.tabGroups && vscode.window.tabGroups.all.length > 1) {
+      try {
+        await vscode.commands.executeCommand('workbench.action.toggleMaximizeEditorGroup');
+        this.maximized = true;
+      } catch {
+        // older VS Code: the other editor groups stay visible
+      }
+    }
+    await vscode.commands.executeCommand('workbench.action.toggleZenMode');
+  }
+
+  async _exit() {
+    if (!this.active) return;
+    this.active = false;
+    await vscode.commands.executeCommand('workbench.action.toggleZenMode');
+    if (this.maximized) {
+      this.maximized = false;
+      try {
+        await vscode.commands.executeCommand('workbench.action.toggleMaximizeEditorGroup');
+      } catch {
+        // ignore
+      }
+    }
+    const saved = this.context && this.context.globalState.get('pptxNativeViewer.zenRestore');
+    if (saved) await this._restore(saved);
+  }
+
+  async _restore(saved) {
+    const zen = vscode.workspace.getConfiguration('zenMode');
+    for (const [key, value] of Object.entries(saved || {})) {
+      try {
+        await zen.update(key, value === null ? undefined : value, vscode.ConfigurationTarget.Global);
+      } catch {
+        // ignore
+      }
+    }
+    if (this.context) await this.context.globalState.update('pptxNativeViewer.zenRestore', undefined);
+  }
+}
+
+const fullScreen = new FullScreenShow();
 let docSeq = 0;
 
 class PptxNativeViewerProvider {
@@ -195,6 +298,8 @@ class PptxNativeViewerProvider {
       .join('\n');
 
     webview.html = this.getHtml(webview, path.basename(fsPath));
+    const panelEntry = { panel: webviewPanel, post: (m) => post(m), presenting: false };
+    openPanels.add(panelEntry);
 
     const docId = `d${++docSeq}`;
     renderPool.open(docId);
@@ -365,6 +470,12 @@ class PptxNativeViewerProvider {
             // settings not writable: the webview already switched for this session
           }
         }
+      } else if (msg.type === 'presentation') {
+        const active = !!msg.active;
+        if (active === panelEntry.presenting) return;
+        panelEntry.presenting = active;
+        if (active) await fullScreen.enter();
+        else await fullScreen.exit();
       } else if (msg.type === 'reload') {
         needsReset = true;
         request({ force: true, isLiveUpdate: false });
@@ -376,6 +487,12 @@ class PptxNativeViewerProvider {
     });
 
     const viewStateSub = webviewPanel.onDidChangeViewState(() => {
+      // Switching away from a running slide show ends it (and gives the window back)
+      if (panelEntry.presenting && !webviewPanel.visible) {
+        panelEntry.presenting = false;
+        post({ type: 'endShow' });
+        fullScreen.exit();
+      }
       updatePolling();
       if (webviewPanel.visible) checkStat();
     });
@@ -418,6 +535,8 @@ class PptxNativeViewerProvider {
 
     webviewPanel.onDidDispose(() => {
       disposed = true;
+      openPanels.delete(panelEntry);
+      if (panelEntry.presenting) fullScreen.exit();
       if (reloadTimer) clearTimeout(reloadTimer);
       if (retryTimer) clearTimeout(retryTimer);
       if (pollTimer) clearInterval(pollTimer);
@@ -529,6 +648,10 @@ class PptxNativeViewerProvider {
         </button>
         <div id="langMenu" class="lang-menu hidden" role="listbox"></div>
       </div>
+      <button id="btnPresent" class="ghost-btn present-btn" data-i18n-title="presentTip">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4.6 2.9v10.2c0 .55.6.88 1.06.58l7.8-5.1a.7.7 0 0 0 0-1.16l-7.8-5.1c-.46-.3-1.06.03-1.06.58z"/></svg>
+        <span data-i18n="presentButton"></span>
+      </button>
       <button id="btnNotes" class="ghost-btn" data-i18n-title="notesButtonTip">
         <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="8.7" x2="11" y2="8.7"/><line x1="5" y1="11.3" x2="8.5" y2="11.3"/></svg>
         <span data-i18n="notesButton"></span>
@@ -561,6 +684,25 @@ class PptxNativeViewerProvider {
     </div>
   </div>
 
+  <div id="presenter" class="presenter hidden" tabindex="-1">
+    <div id="presStage" class="pres-stage"></div>
+    <div id="presCurtain" class="pres-curtain hidden"></div>
+    <div id="presEnd" class="pres-end hidden" data-i18n="endOfShow"></div>
+    <div id="presBar" class="pres-bar">
+      <button id="presPrev" data-i18n-title="prevTip" data-i18n-aria="prevAria">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 3.5 5 8 9.5 12.5"/></svg>
+      </button>
+      <span id="presCount" class="pres-count"></span>
+      <button id="presNext" data-i18n-title="nextTip" data-i18n-aria="nextAria">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 3.5 11 8 6.5 12.5"/></svg>
+      </button>
+      <span class="pres-sep"></span>
+      <button id="presExit" data-i18n-title="exitShowTip" data-i18n-aria="exitShowTip">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
   <script nonce="${nonce}" src="${i18nUri}"></script>
   <script nonce="${nonce}" src="${jsUri}"></script>
 </body>
@@ -579,6 +721,17 @@ function activate(context) {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false,
     })
+  );
+
+  fullScreen.init(context);
+  const startShow = (from) => {
+    const entry = [...openPanels].find((e) => e.panel.active) || [...openPanels].find((e) => e.panel.visible);
+    if (entry) entry.post({ type: 'startShow', from });
+    else vscode.window.showInformationMessage(I18n.t(currentLang(), 'openFirst'));
+  };
+  context.subscriptions.push(
+    vscode.commands.registerCommand('pptxNativeViewer.startSlideShow', () => startShow('beginning')),
+    vscode.commands.registerCommand('pptxNativeViewer.startSlideShowFromCurrent', () => startShow('current'))
   );
 
   context.subscriptions.push(

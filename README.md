@@ -35,6 +35,9 @@ Vector rendering from 25% to 500%. Text stays crisp and selectable and the chart
 **📊 Real charts, not blank boxes**
 Column, bar, line, area, pie, doughnut and scatter charts are drawn from the presentation's own data, together with SmartArt, tables, images and shapes.
 
+**🎬 Present full screen**
+Press **Present** (or `F5`) and the slide show takes over the whole screen, just like PowerPoint: black background, no tabs or bars, the cursor hides itself. Click, use the arrows or the mouse wheel to move on, `B`/`W` for a black or white screen, type a number + `Enter` to jump, `Esc` to finish.
+
 **🗒️ Speaker notes and thumbnails**
 Browse with the thumbnail strip, read the speaker notes in a side drawer and spot hidden slides at a glance.
 
@@ -58,6 +61,7 @@ The interface follows your VS Code display language and falls back to English. I
 
 | Action | Shortcut |
 | --- | --- |
+| Start the slide show (from the beginning / from this slide) | `F5` / `Shift+F5` |
 | Next / previous slide | `→` `←` · `PageDown` `PageUp` · mouse wheel |
 | First / last slide | `Home` / `End` |
 | Zoom at the pointer | `Ctrl` + mouse wheel |
@@ -67,6 +71,19 @@ The interface follows your VS Code display language and falls back to English. I
 | Pan when zoomed in | `Space` + drag, or middle mouse button |
 
 The **Open in PowerPoint** button (also in the editor title bar and in the Explorer right-click menu) hands the file over to the desktop app whenever you want to edit it.
+
+### In the slide show
+
+| Action | Shortcut |
+| --- | --- |
+| Next slide | click · `→` `↓` `Space` `Enter` `PageDown` `N` · wheel down |
+| Previous slide | right-click · `←` `↑` `Backspace` `PageUp` `P` · wheel up |
+| First / last slide | `Home` / `End` |
+| Go to slide *n* | type the number, then `Enter` |
+| Black / white screen | `B` or `.` / `W` or `,` |
+| End the show | `Esc` |
+
+VS Code goes full screen through Zen Mode for the duration of the show, with tabs and centring turned off. Your Zen Mode settings are put back exactly as they were when the show ends. Hidden slides are skipped, as in PowerPoint.
 
 ## Settings
 

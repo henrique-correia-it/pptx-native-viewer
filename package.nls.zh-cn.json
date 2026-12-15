@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "从头开始放映",
+  "command.startSlideShowFromCurrent.title": "从当前幻灯片开始放映",
   "command.openInPowerPoint.title": "在 PowerPoint 中打开演示文稿",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

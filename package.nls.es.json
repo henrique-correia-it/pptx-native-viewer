@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "Iniciar presentación desde el principio",
+  "command.startSlideShowFromCurrent.title": "Iniciar presentación desde la diapositiva actual",
   "command.openInPowerPoint.title": "Abrir presentación en PowerPoint",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

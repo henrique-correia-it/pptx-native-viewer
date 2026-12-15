@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "Начать показ с начала",
+  "command.startSlideShowFromCurrent.title": "Начать показ с текущего слайда",
   "command.openInPowerPoint.title": "Открыть презентацию в PowerPoint",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

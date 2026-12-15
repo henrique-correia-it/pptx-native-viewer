@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "最初からスライド ショーを開始",
+  "command.startSlideShowFromCurrent.title": "現在のスライドからスライド ショーを開始",
   "command.openInPowerPoint.title": "PowerPoint でプレゼンテーションを開く",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

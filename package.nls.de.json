@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "Bildschirmpräsentation von Anfang an",
+  "command.startSlideShowFromCurrent.title": "Bildschirmpräsentation ab aktueller Folie",
   "command.openInPowerPoint.title": "Präsentation in PowerPoint öffnen",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

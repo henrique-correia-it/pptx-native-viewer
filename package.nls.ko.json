@@ -1,4 +1,6 @@
 {
+  "command.startSlideShow.title": "처음부터 슬라이드 쇼 시작",
+  "command.startSlideShowFromCurrent.title": "현재 슬라이드부터 슬라이드 쇼 시작",
   "command.openInPowerPoint.title": "PowerPoint에서 프레젠테이션 열기",
   "command.category": "PowerPoint",
   "customEditor.displayName": "PowerPoint Native Viewer",

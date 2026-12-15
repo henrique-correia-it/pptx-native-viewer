@@ -1,8 +1,8 @@
 {
   "name": "pptx-native-viewer",
   "displayName": "PowerPoint Native Viewer",
-  "description": "Open PowerPoint (.pptx) files right inside VS Code: sharp vector slides, live updates as you edit, native charts, speaker notes and thumbnails. No Office required.",
-  "version": "3.1.0",
+  "description": "Open PowerPoint (.pptx) files right inside VS Code: sharp vector slides, full-screen slide show, live updates as you edit, native charts, speaker notes and thumbnails. No Office required.",
+  "version": "3.2.0",
   "publisher": "henrique-correia-it",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -24,6 +24,7 @@
     "slides",
     "viewer",
     "presentation",
+    "slideshow",
     "svg",
     "live-reload"
   ],
@@ -56,6 +57,18 @@
       }
     ],
     "commands": [
+      {
+        "command": "pptxNativeViewer.startSlideShow",
+        "title": "%command.startSlideShow.title%",
+        "category": "%command.category%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "pptxNativeViewer.startSlideShowFromCurrent",
+        "title": "%command.startSlideShowFromCurrent.title%",
+        "category": "%command.category%",
+        "icon": "$(play)"
+      },
       {
         "command": "pptxNativeViewer.openInPowerPoint",
         "title": "%command.openInPowerPoint.title%",
@@ -119,6 +132,11 @@
       ],
       "editor/title": [
         {
+          "command": "pptxNativeViewer.startSlideShowFromCurrent",
+          "when": "activeCustomEditorId == 'pptxNativeViewer.editor'",
+          "group": "navigation@1"
+        },
+        {
           "command": "pptxNativeViewer.openInPowerPoint",
           "when": "activeCustomEditorId == 'pptxNativeViewer.editor'",
           "group": "navigation"
@@ -126,10 +144,30 @@
       ],
       "commandPalette": [
         {
+          "command": "pptxNativeViewer.startSlideShow",
+          "when": "activeCustomEditorId == 'pptxNativeViewer.editor'"
+        },
+        {
+          "command": "pptxNativeViewer.startSlideShowFromCurrent",
+          "when": "activeCustomEditorId == 'pptxNativeViewer.editor'"
+        },
+        {
           "command": "pptxNativeViewer.openInPowerPoint",
           "when": "activeCustomEditorId == 'pptxNativeViewer.editor' || resourceExtname == .pptx"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "pptxNativeViewer.startSlideShow",
+        "key": "f5",
+        "when": "activeCustomEditorId == 'pptxNativeViewer.editor'"
+      },
+      {
+        "command": "pptxNativeViewer.startSlideShowFromCurrent",
+        "key": "shift+f5",
+        "when": "activeCustomEditorId == 'pptxNativeViewer.editor'"
+      }
+    ]
   }
 }

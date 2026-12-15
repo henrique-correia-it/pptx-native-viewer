@@ -35,6 +35,9 @@ Render vetorial de 25% a 500%. O texto fica nítido e selecionável, e os gráfi
 **📊 Gráficos a sério, não caixas vazias**
 Gráficos de colunas, barras, linhas, áreas, circulares, de anel e de dispersão são desenhados a partir dos dados da própria apresentação, a par de SmartArt, tabelas, imagens e formas.
 
+**🎬 Apresentar em ecrã inteiro**
+Carregue em **Apresentar** (ou `F5`) e a apresentação ocupa o ecrã todo, tal como no PowerPoint: fundo preto, sem separadores nem barras, e o cursor esconde-se sozinho. Clique, use as setas ou a roda do rato para avançar, `B`/`W` para ecrã preto ou branco, escreva um número + `Enter` para saltar e `Esc` para terminar.
+
 **🗒️ Notas do orador e miniaturas**
 Navegue pela barra de miniaturas, leia as notas do orador num painel lateral e identifique os slides ocultos num relance.
 
@@ -58,6 +61,7 @@ A interface segue o idioma do VS Code e recorre ao inglês quando não é suport
 
 | Ação | Atalho |
 | --- | --- |
+| Iniciar a apresentação (desde o início / a partir deste slide) | `F5` / `Shift+F5` |
 | Slide seguinte / anterior | `→` `←` · `PageDown` `PageUp` · roda do rato |
 | Primeiro / último slide | `Home` / `End` |
 | Zoom no ponteiro | `Ctrl` + roda do rato |
@@ -67,6 +71,19 @@ A interface segue o idioma do VS Code e recorre ao inglês quando não é suport
 | Arrastar a vista com zoom | `Espaço` + arrastar, ou botão do meio |
 
 O botão **Abrir no PowerPoint** (também na barra do editor e no menu de contexto do Explorador) passa o ficheiro à aplicação de secretária sempre que o quiser editar.
+
+### Durante a apresentação
+
+| Ação | Atalho |
+| --- | --- |
+| Slide seguinte | clique · `→` `↓` `Espaço` `Enter` `PageDown` `N` · roda para baixo |
+| Slide anterior | clique direito · `←` `↑` `Backspace` `PageUp` `P` · roda para cima |
+| Primeiro / último slide | `Home` / `End` |
+| Ir para o slide *n* | escreva o número e `Enter` |
+| Ecrã preto / branco | `B` ou `.` / `W` ou `,` |
+| Terminar a apresentação | `Esc` |
+
+Durante a apresentação, o VS Code passa a ecrã inteiro através do Modo Zen, sem separadores nem centragem. As suas definições do Modo Zen são repostas tal como estavam quando a apresentação termina. Os slides ocultos são saltados, como no PowerPoint.
 
 ## Definições
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0
+
+### Full-screen slide show
+- **Present like in PowerPoint**: a new **Present** button (and `F5` from the beginning / `Shift+F5` from the current slide) starts a slide show that fills the whole screen. VS Code goes full screen with every bar and tab hidden, and the slide is fitted on a black background.
+- **Familiar controls**: click, arrows, `Space`, `Enter`, `PageDown` or the mouse wheel to advance; right-click, `Backspace` or `PageUp` to go back; type a slide number and press `Enter` to jump; `B`/`W` for a black or white screen; `Esc` to finish. A discreet control bar appears when you move the mouse and the cursor hides itself.
+- Hidden slides are skipped, the show ends on an "End of slide show" screen, and the editor returns to the slide you finished on.
+- Live edits appear in the running show too.
+- Your Zen Mode settings are only changed during the show and are restored afterwards, even if VS Code is closed mid-show.
+
 ## 3.1.2
 
 - **Cleaner page selector**: the current slide sits in a small, clearly editable box (`‹ [ 2 ] / 8 ›`) that fits the page count exactly, with even spacing and a proper focus ring. Click it, type a number and press Enter to jump.

@@ -24,6 +24,10 @@
 
   const MESSAGES = {
     en: {
+      presentButton: 'Present',
+      presentTip: 'Start the slide show from this slide (F5: from the beginning)',
+      endOfShow: 'End of slide show. Click to exit.',
+      exitShowTip: 'End show (Esc)',
       language: 'Language',
       languageAuto: 'Automatic (VS Code)',
       sidebarTip: 'Show/hide thumbnails (B)',
@@ -56,6 +60,10 @@
       renderFailed: 'The rendering process failed: {message}',
     },
     pt: {
+      presentButton: 'Apresentar',
+      presentTip: 'Iniciar a apresentação a partir deste slide (F5: desde o início)',
+      endOfShow: 'Fim da apresentação. Clique para sair.',
+      exitShowTip: 'Terminar apresentação (Esc)',
       language: 'Idioma',
       languageAuto: 'Automático (VS Code)',
       sidebarTip: 'Mostrar/ocultar miniaturas (B)',
@@ -88,6 +96,10 @@
       renderFailed: 'Falha no processo de renderização: {message}',
     },
     es: {
+      presentButton: 'Presentar',
+      presentTip: 'Iniciar la presentación desde esta diapositiva (F5: desde el principio)',
+      endOfShow: 'Fin de la presentación. Haga clic para salir.',
+      exitShowTip: 'Finalizar presentación (Esc)',
       language: 'Idioma',
       languageAuto: 'Automático (VS Code)',
       sidebarTip: 'Mostrar/ocultar miniaturas (B)',
@@ -120,6 +132,10 @@
       renderFailed: 'Falló el proceso de renderizado: {message}',
     },
     fr: {
+      presentButton: 'Présenter',
+      presentTip: 'Lancer le diaporama à partir de cette diapositive (F5 : depuis le début)',
+      endOfShow: 'Fin du diaporama. Cliquez pour quitter.',
+      exitShowTip: 'Arrêter le diaporama (Échap)',
       language: 'Langue',
       languageAuto: 'Automatique (VS Code)',
       sidebarTip: 'Afficher/masquer les miniatures (B)',
@@ -152,6 +168,10 @@
       renderFailed: 'Le processus de rendu a échoué : {message}',
     },
     de: {
+      presentButton: 'Präsentieren',
+      presentTip: 'Bildschirmpräsentation ab dieser Folie starten (F5: von Anfang an)',
+      endOfShow: 'Ende der Bildschirmpräsentation. Zum Beenden klicken.',
+      exitShowTip: 'Präsentation beenden (Esc)',
       language: 'Sprache',
       languageAuto: 'Automatisch (VS Code)',
       sidebarTip: 'Miniaturansichten ein-/ausblenden (B)',
@@ -184,6 +204,10 @@
       renderFailed: 'Der Rendering-Prozess ist fehlgeschlagen: {message}',
     },
     it: {
+      presentButton: 'Presenta',
+      presentTip: 'Avvia la presentazione da questa diapositiva (F5: dall\'inizio)',
+      endOfShow: 'Fine della presentazione. Fai clic per uscire.',
+      exitShowTip: 'Termina presentazione (Esc)',
       language: 'Lingua',
       languageAuto: 'Automatica (VS Code)',
       sidebarTip: 'Mostra/nascondi miniature (B)',
@@ -216,6 +240,10 @@
       renderFailed: 'Il processo di rendering non è riuscito: {message}',
     },
     zh: {
+      presentButton: '放映',
+      presentTip: '从当前幻灯片开始放映（F5：从头开始）',
+      endOfShow: '放映结束，单击退出。',
+      exitShowTip: '结束放映 (Esc)',
       language: '语言',
       languageAuto: '自动 (VS Code)',
       sidebarTip: '显示/隐藏缩略图 (B)',
@@ -248,6 +276,10 @@
       renderFailed: '渲染进程失败：{message}',
     },
     ja: {
+      presentButton: '発表',
+      presentTip: 'このスライドからスライド ショーを開始 (F5: 最初から)',
+      endOfShow: 'スライド ショーの最後です。クリックすると終了します。',
+      exitShowTip: 'スライド ショーの終了 (Esc)',
       language: '言語',
       languageAuto: '自動 (VS Code)',
       sidebarTip: 'サムネイルの表示/非表示 (B)',
@@ -280,6 +312,10 @@
       renderFailed: 'レンダリング処理に失敗しました: {message}',
     },
     ko: {
+      presentButton: '발표',
+      presentTip: '이 슬라이드부터 슬라이드 쇼 시작 (F5: 처음부터)',
+      endOfShow: '슬라이드 쇼의 끝입니다. 끝내려면 클릭하세요.',
+      exitShowTip: '쇼 마침 (Esc)',
       language: '언어',
       languageAuto: '자동 (VS Code)',
       sidebarTip: '축소판 표시/숨기기 (B)',
@@ -312,6 +348,10 @@
       renderFailed: '렌더링 프로세스가 실패했습니다: {message}',
     },
     ru: {
+      presentButton: 'Показ',
+      presentTip: 'Начать показ с этого слайда (F5 — с начала)',
+      endOfShow: 'Конец показа слайдов. Щелкните, чтобы выйти.',
+      exitShowTip: 'Завершить показ (Esc)',
       language: 'Язык',
       languageAuto: 'Автоматически (VS Code)',
       sidebarTip: 'Показать/скрыть миниатюры (B)',
